@@ -2,6 +2,8 @@ package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
+import tgpr.framework.Controller;
+import tgpr.restaurant.controller.ReservationController;
 import tgpr.restaurant.controller.TestController;
 import tgpr.restaurant.model.User;
 
@@ -40,6 +42,17 @@ public class TestView extends DialogWindow {
 
         tblUsers.setSelectAction(this::displayUser);
 
+        // --- Bouton pour naviguer vers ReservationView ---
+        panel.addComponent(new EmptySpace());
+        var btnReservation = new Button("Réserver une table", this::openReservationView);
+        btnReservation.setLayoutData(GridLayout.createLayoutData(
+                GridLayout.Alignment.CENTER,
+                GridLayout.Alignment.CENTER,
+                false,
+                false
+        ));
+        panel.addComponent(btnReservation);
+
         return panel;
     }
 
@@ -50,5 +63,9 @@ public class TestView extends DialogWindow {
     private void refresh() {
         var users = controller.getUsers();
         tblUsers.setItems(users);
+    }
+
+    private void openReservationView() {
+        Controller.navigateTo(new ReservationController());
     }
 }
