@@ -1,7 +1,6 @@
 package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.gui2.*;
-import tgpr.framework.Configuration;
 import tgpr.restaurant.controller.LoginController;
 
 import java.util.List;
@@ -9,9 +8,9 @@ import java.util.List;
 
 public class LoginView extends BasicWindow {
     private final LoginController controller;
-    private final TextBox txtPseudo;
+    private final TextBox txtEmail;
     private final TextBox txtPassword;
-//    private final Button btnLogin;
+    private final Button btnLogin;
 
     public LoginView(LoginController controller) {
         this.controller = controller;
@@ -24,16 +23,16 @@ public class LoginView extends BasicWindow {
 
         Panel panel = new Panel().setLayoutManager(new GridLayout(2).setTopMarginSize(1).setVerticalSpacing(1))
                 .setLayoutData(Layouts.LINEAR_CENTER).addTo(root);
-        panel.addComponent(new Label("User:"));
-        txtPseudo = new TextBox().addTo(panel);
+        panel.addComponent(new Label("Email:"));
+        txtEmail = new TextBox().addTo(panel);
         panel.addComponent(new Label("Password:"));
         txtPassword = new TextBox().setMask('*').addTo(panel);
 
         new EmptySpace().addTo(root);
 
-//        Panel buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL))
-//                .setLayoutData(Layouts.LINEAR_CENTER).addTo(root);
-//        btnLogin = new Button("Login", this::login).addTo(buttons);
+        Panel buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL))
+                .setLayoutData(Layouts.LINEAR_CENTER).addTo(root);
+        btnLogin = new Button("Login", this::login).addTo(buttons);
 //        Button btnExit = new Button("Exit", this::exit).addTo(buttons);
 //
 //        new EmptySpace().addTo(root);
@@ -46,7 +45,7 @@ public class LoginView extends BasicWindow {
 //        );
 //        debug.withBorder(Borders.singleLine(" For debug purpose ")).addTo(root);
 
-        txtPseudo.takeFocus();
+        txtEmail.takeFocus();
     }
 
 //    private void seedData() {
@@ -57,13 +56,13 @@ public class LoginView extends BasicWindow {
 //    private void exit() {
 //        controller.exit();
 //    }
-//
-//    private void login() {
-//        var errors = controller.login(txtPseudo.getText(), txtPassword.getText());
-//        if (!errors.isEmpty()) {
-//            txtPseudo.takeFocus();
-//        }
-//    }
+
+    private void login() {
+        var errors = controller.login(txtEmail.getText(), txtPassword.getText());
+        if (!errors.isEmpty()) {
+            txtEmail.takeFocus();
+        }
+    }
 //
 //    private void logAsDefaultAdmin() {
 //        controller.login(Configuration.get("default.admin.pseudo"), Configuration.get("default.admin.password"));

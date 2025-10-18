@@ -13,6 +13,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import static tgpr.framework.Tools.hash;
+
 public class User extends Model {
     public enum Fields {
         Id, LastName, FirstName, Email, Password, Phone, Role, Blocked
@@ -200,6 +202,19 @@ public class User extends Model {
         return queryOne(User.class, "select * from users where id=:id",
             new Params("id", id));
     }
+
+    public static User getByEmail(String email) {
+        return queryOne(User.class, "select * from users where email=:email",
+                new Params("email", email));
+    }
+
+    public static User checkCredentials(String email, String password) {
+        var user = User.getByEmail(email);
+        if (user != null && user.password.equals(hash(password)))
+            return user;
+        return null;
+    }
+
 
     public static List<User> getAll() {
         return queryList(User.class, "select * from users");
