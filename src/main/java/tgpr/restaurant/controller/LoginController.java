@@ -10,6 +10,7 @@ import tgpr.restaurant.model.User;
 //import tgpr.restaurant.model.UserValidator;
 //import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.UserValidator;
+import tgpr.restaurant.view.HomeView;
 import tgpr.restaurant.view.LoginView;
 
 import java.util.List;
@@ -43,5 +44,12 @@ public class LoginController extends Controller<LoginView> {
     @Override
     public LoginView getView() {
         return new LoginView(this);
+    }
+
+    public void exit() {
+        System.exit(0);
+    }
+
+    public void back() {
     }
 }
