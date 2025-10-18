@@ -210,8 +210,9 @@ public class User extends Model {
 
     public static User checkCredentials(String email, String password) {
         var user = User.getByEmail(email);
-        if (user != null && user.password.equals(hash(password)))
-            return user;
+        if (user != null && user.password.equals(password))
+//            if (user != null && user.password.equals(hash(password))) No Forget hash
+                return user;
         return null;
     }
 

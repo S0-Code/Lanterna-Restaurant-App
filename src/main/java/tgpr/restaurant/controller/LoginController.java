@@ -28,9 +28,8 @@ public class LoginController extends Controller<LoginView> {
             if (user != null) {
                 Security.login(user);
                 navigateTo(new TestController());
-                System.out.println("Vous êtes logger " + user);
             } else
-                showError(new Error("invalid credentials"));
+                showError(new Error("incorrect informations"));
         } else
             showErrors(errors);
 
