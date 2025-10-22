@@ -3,7 +3,7 @@ package tgpr.restaurant;
 import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.framework.Tools;
-import tgpr.restaurant.controller.LoginController;
+import tgpr.restaurant.controller.HomeController;
 import tgpr.restaurant.model.User;
 
 public class RestaurantApp {
@@ -29,7 +29,8 @@ public class RestaurantApp {
                         " à une table de " + r.getTable().getCapacity() + " places.");
             }
 
-            Controller.navigateTo(new LoginController());
+//            Controller.navigateTo(new TestController());
+            Controller.navigateTo(new HomeController());
         }
     }
 }
