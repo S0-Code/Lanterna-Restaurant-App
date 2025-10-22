@@ -23,13 +23,12 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de connexion
     public void getLoginView() {
-//        navigateTo(new LoginController());
-        System.out.println("Fonctionnalité en développement"+ "Cette section n’est pas encore disponible." + "\nTODO : à implémenter.");
+        navigateTo(new LoginController());
     }
 
     // Navigation vers la vue d'inscription
     public void getRegisterView() {
-//        navigateTo(new RegisterController());
+        navigateTo(new RegisterController());
     }
 
     // Navigation vers la vue de réservation de table
