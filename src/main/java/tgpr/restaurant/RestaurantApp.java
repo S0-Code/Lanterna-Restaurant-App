@@ -4,7 +4,6 @@ import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.framework.Tools;
 import tgpr.restaurant.controller.LoginController;
-import tgpr.restaurant.controller.TestController;
 import tgpr.restaurant.model.User;
 
 public class RestaurantApp {
