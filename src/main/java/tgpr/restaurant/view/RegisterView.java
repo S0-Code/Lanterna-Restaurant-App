@@ -7,7 +7,6 @@ import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.RegisterController;
 import tgpr.restaurant.model.User;
 
-import javax.swing.*;
 import java.util.List;
 
 import static tgpr.framework.Tools.ifNull;
@@ -23,7 +22,6 @@ public class RegisterView extends DialogWindow {
     private final TextBox txtPasswordConfirm;
     private final TextBox txtPhone;
     private final ComboBox<User.Role> cboRole;
-    private final CheckBox chkBlocked;
 
     private final Label errLastName;
     private final Label errFirstName;
@@ -52,28 +50,32 @@ public class RegisterView extends DialogWindow {
 
         // last_name
         new Label("Last Name:").addTo(root);
-        txtLastName = new TextBox(new TerminalSize(20, 1)).addTo(root)
+        txtLastName = new TextBox(new TerminalSize(20, 1))
+                .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
         errLastName = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
         // first_name
         new Label("First Name:").addTo(root);
-        txtFirstName = new TextBox(new TerminalSize(20, 1)).addTo(root)
+        txtFirstName = new TextBox(new TerminalSize(20, 1))
+                .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
         errFirstName = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
         // email
         new Label("Email:").addTo(root);
-        txtEmail = new TextBox(new TerminalSize(25, 1)).addTo(root)
+        txtEmail = new TextBox(new TerminalSize(25, 1))
+                .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
         errEmail = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
         // password
         new Label("Password:").addTo(root);
-        txtPassword = new TextBox(new TerminalSize(20, 1)).addTo(root)
+        txtPassword = new TextBox(new TerminalSize(20, 1))
+                .addTo(root)
                 .setMask('*')
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
@@ -81,7 +83,8 @@ public class RegisterView extends DialogWindow {
 
         // confirm password
         new Label("Confirm Password:").addTo(root);
-        txtPasswordConfirm = new TextBox(new TerminalSize(20, 1)).addTo(root)
+        txtPasswordConfirm = new TextBox(new TerminalSize(20, 1))
+                .addTo(root)
                 .setMask('*')
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
@@ -89,14 +92,16 @@ public class RegisterView extends DialogWindow {
 
         // phone
         new Label("Phone (BE):").addTo(root);
-        txtPhone = new TextBox(new TerminalSize(15, 1)).addTo(root)
+        txtPhone = new TextBox(new TerminalSize(15, 1))
+                .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
         errPhone = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
         // role
         new Label("Role:").addTo(root);
-        cboRole = new ComboBox<User.Role>(User.Role.Client, User.Role.Employee, User.Role.Boss).addTo(root)
+        cboRole = new ComboBox<>(User.Role.Client, User.Role.Employee, User.Role.Boss)
+                .addTo(root)
                 .setPreferredSize(new TerminalSize(15, 1));
         cboRole.addListener((selectedIndex, previousSelection, changedByUserInteraction) -> validate());
         new EmptySpace().addTo(root);
@@ -104,7 +109,7 @@ public class RegisterView extends DialogWindow {
 
         // blocked
         new Label("Blocked:").addTo(root);
-        chkBlocked = new CheckBox().addTo(root);
+        CheckBox chkBlocked = new CheckBox().addTo(root);
 
         new EmptySpace().addTo(root);
         new EmptySpace().addTo(root);
@@ -116,7 +121,7 @@ public class RegisterView extends DialogWindow {
 
         setComponent(root);
 
-        // Load user data
+        // Load user data if updating
         if (user != null) {
             txtLastName.setText(ifNull(user.getLastName(), ""));
             txtFirstName.setText(ifNull(user.getFirstName(), ""));
@@ -125,9 +130,8 @@ public class RegisterView extends DialogWindow {
             cboRole.setSelectedItem(user.getRole());
             chkBlocked.setChecked(user.getBlocked());
         }
-
-
     }
+
     private boolean validate() {
         String emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
         String passwordRegex = "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$";
@@ -135,6 +139,7 @@ public class RegisterView extends DialogWindow {
 
         boolean valid = true;
 
+        // Nom
         if (txtLastName.getText().length() < 2) {
             errLastName.setText("At least 2 chars");
             valid = false;
@@ -142,6 +147,7 @@ public class RegisterView extends DialogWindow {
             errLastName.setText("");
         }
 
+        // Prénom
         if (txtFirstName.getText().length() < 2) {
             errFirstName.setText("At least 2 chars");
             valid = false;
@@ -149,6 +155,7 @@ public class RegisterView extends DialogWindow {
             errFirstName.setText("");
         }
 
+        // Email
         if (!txtEmail.getText().matches(emailRegex)) {
             errEmail.setText("Invalid email");
             valid = false;
@@ -156,20 +163,30 @@ public class RegisterView extends DialogWindow {
             errEmail.setText("");
         }
 
-        if (!txtPassword.getText().matches(passwordRegex)) {
-            errPassword.setText("Weak password");
-            valid = false;
+        // Mot de passe : requis si création ou si modifié
+        String pwd = txtPassword.getText();
+        String pwdConfirm = txtPasswordConfirm.getText();
+
+        if (user == null || !pwd.isEmpty() || !pwdConfirm.isEmpty()) {
+            if (!pwd.matches(passwordRegex)) {
+                errPassword.setText("Weak password");
+                valid = false;
+            } else {
+                errPassword.setText("");
+            }
+
+            if (!pwd.equals(pwdConfirm)) {
+                errPasswordConfirm.setText("Passwords differ");
+                valid = false;
+            } else {
+                errPasswordConfirm.setText("");
+            }
         } else {
             errPassword.setText("");
-        }
-
-        if (!txtPassword.getText().equals(txtPasswordConfirm.getText())) {
-            errPasswordConfirm.setText("Passwords differ");
-            valid = false;
-        } else {
             errPasswordConfirm.setText("");
         }
 
+        // Téléphone
         if (!txtPhone.getText().isEmpty() && !txtPhone.getText().matches(phoneRegex)) {
             errPhone.setText("Invalid BE phone");
             valid = false;
@@ -177,7 +194,9 @@ public class RegisterView extends DialogWindow {
             errPhone.setText("");
         }
 
-        if (!isValidRole(cboRole.getSelectedItem().toString())){
+        // Rôle
+        User.Role selectedRole = cboRole.getSelectedItem();
+        if (!isValidRole(selectedRole)) {
             errRole.setText("Invalid role");
             valid = false;
         } else {
@@ -189,7 +208,8 @@ public class RegisterView extends DialogWindow {
 
     private void add() {
         if (!validate()) {
-            System.out.println("not valid");; // Arrêt si invalides et messages affichés
+            System.out.println("not valid");
+            return; // stop si invalides
         }
 
         controller.save(
@@ -198,14 +218,10 @@ public class RegisterView extends DialogWindow {
                 txtEmail.getText(),
                 txtPassword.getText(),
                 cboRole.getSelectedItem()
-
         );
-
     }
 
-    private boolean isValidRole(String role) {
-        return role.equals("client") || role.equals("employee") || role.equals("boss");
+    private boolean isValidRole(User.Role role) {
+        return role != null;
     }
-
-
 }
