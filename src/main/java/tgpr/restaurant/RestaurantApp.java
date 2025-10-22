@@ -3,8 +3,10 @@ package tgpr.restaurant;
 import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.framework.Tools;
+import tgpr.restaurant.controller.RegisterController;
 import tgpr.restaurant.controller.TestController;
 import tgpr.restaurant.model.User;
+import tgpr.restaurant.view.RegisterView;
 
 public class RestaurantApp {
     public final static String DATABASE_SCRIPT_FILE = "/database/tgpr-2526-c05.sql";
@@ -29,7 +31,7 @@ public class RestaurantApp {
                         " à une table de " + r.getTable().getCapacity() + " places.");
             }
 
-            Controller.navigateTo(new TestController());
+            Controller.navigateTo(new RegisterController());
         }
     }
 }
