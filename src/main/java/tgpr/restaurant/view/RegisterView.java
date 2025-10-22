@@ -100,7 +100,7 @@ public class RegisterView extends DialogWindow {
 
         // role
         new Label("Role:").addTo(root);
-        cboRole = new ComboBox<>(User.Role.Client, User.Role.Employee, User.Role.Boss)
+        cboRole = new ComboBox<>(User.Role.valueOfIgnoreCase("client"), User.Role.valueOfIgnoreCase("employee"), User.Role.valueOfIgnoreCase("boss"))
                 .addTo(root)
                 .setPreferredSize(new TerminalSize(15, 1));
         cboRole.addListener((selectedIndex, previousSelection, changedByUserInteraction) -> validate());
