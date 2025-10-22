@@ -1,21 +1,23 @@
 package tgpr.restaurant.view;
 
-import com.googlecode.lanterna.gui2.ColumnSpec;
-import com.googlecode.lanterna.gui2.Label;
-import com.googlecode.lanterna.gui2.ObjectTable;
-import com.googlecode.lanterna.gui2.Panel;
+import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.MenuController;
 import tgpr.restaurant.model.Product;
 import tgpr.restaurant.model.User;
 
+import java.util.ArrayList;
 import java.util.List;
 
 
 public class MenuView extends DialogWindow {
     private final MenuController controller;
 
-    private ObjectTable<Product> tblProducts;
+    private ActionListBox menusList;
+    private ActionListBox startersList;
+    private ActionListBox mainsList;
+    private ActionListBox dessertsList;
+    private ActionListBox drinksList;
 
     public MenuView(MenuController controller) {
         super("Restaurant - Carte du restaurant");
@@ -26,26 +28,51 @@ public class MenuView extends DialogWindow {
         var root = createPanel();
         setComponent(root);
 
-        refresh();
+//        refresh();
     }
     private Panel createPanel() {
         var panel = Panel.gridPanel(1);
 
-        Label label = new Label("=== Proucts ===").addTo(panel);
-        tblProducts = new ObjectTable<>(
-                new ColumnSpec<>("Name", Product::getName),
-                new ColumnSpec<>("Description", Product::getDescription),
-                new ColumnSpec<>("Price", Product::getPrice)
-        ).centerCenter()
-                .grow(true, true)
-                .addTo(panel);
+        List<Product> products = Product.getAll();
 
-//        tblProducts.setSelectAction(this::displayUser);
+        new Label("=== MENUS ===").addTo(panel);
+        this.menusList = new ActionListBox().addTo(panel);
+        fillListByType(menusList, products, "Menu");
+        new EmptySpace().addTo(panel);
+
+        new Label("=== STARTERS ===").addTo(panel);
+        this.startersList = new ActionListBox().addTo(panel);
+        fillListByType(startersList, products, "Starter");
+        new EmptySpace().addTo(panel);
+
+        new Label("=== MAINS ===").addTo(panel);
+        this.mainsList = new ActionListBox().addTo(panel);
+        fillListByType(mainsList, products, "Main");
+        new EmptySpace().addTo(panel);
+
+        new Label("=== DESSERTS ===").addTo(panel);
+        this.dessertsList = new ActionListBox().addTo(panel);
+        fillListByType(dessertsList, products, "Dessert");
+        new EmptySpace().addTo(panel);
+
+        new Label("=== DRINKS ===").addTo(panel);
+        this.drinksList = new ActionListBox().addTo(panel);
+        fillListByType(drinksList, products, "Drink");
 
         return panel;
     }
-    private void refresh() {
-        var products = controller.getProducts();
-        tblProducts.setItems(products);
+    private static void fillListByType(ActionListBox actionListBox, List<Product> productsList, String type){
+        int i = 1;
+        for (Product product : productsList){
+            if (product.getType().toString().equals(type)){
+                actionListBox.addItem(i + ". " + product.getName() + " - " + product.getPrice(), ()->{});
+                ++i;
+            }
+        }
+
     }
+//    private void refresh() {
+//        var products = controller.getProducts();
+//        tblProducts.setItems(products);
+//    }
 }
