@@ -49,7 +49,7 @@ public class HomeView extends BasicWindow {
         panelDate.addComponent(new Label("Date/Heure : "));
         panelDate.addComponent(
                 new TextBox(java.time.LocalDateTime.now()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd / HH:mm")))
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")))
                         .setReadOnly(true)
                         .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
         );
