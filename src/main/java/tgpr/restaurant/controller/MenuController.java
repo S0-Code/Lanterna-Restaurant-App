@@ -3,6 +3,7 @@ package tgpr.restaurant.controller;
 import tgpr.framework.Controller;
 import tgpr.restaurant.model.Product;
 import tgpr.restaurant.model.User;
+import tgpr.restaurant.view.MenuItemDetailsView;
 import tgpr.restaurant.view.MenuView;
 import tgpr.restaurant.view.TestView;
 
@@ -18,5 +19,9 @@ public class MenuController extends Controller<MenuView> {
 
     public List<Product> getProducts() {
         return Product.getAll();
+    }
+
+    public void displayMenuItemDetails(Product product){
+        navigateTo(new MenuItemDetailsController(product));
     }
 }

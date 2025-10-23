@@ -20,7 +20,7 @@ public class MenuView extends DialogWindow {
     private ActionListBox drinksList;
 
     public MenuView(MenuController controller) {
-        super("Restaurant - Carte du restaurant");
+        super("Restaurant – Menu");
         this.controller = controller;
 
         setHints(List.of(Hint.CENTERED));
@@ -33,43 +33,44 @@ public class MenuView extends DialogWindow {
     private Panel createPanel() {
         var panel = Panel.gridPanel(1);
 
-        List<Product> products = Product.getAll();
+        List<Product> products = controller.getProducts();
 
         new Label("=== MENUS ===").addTo(panel);
         this.menusList = new ActionListBox().addTo(panel);
-        fillListByType(menusList, products, "Menu");
+        fillListByType(menusList, products, "Menu", controller);
         new EmptySpace().addTo(panel);
 
         new Label("=== STARTERS ===").addTo(panel);
         this.startersList = new ActionListBox().addTo(panel);
-        fillListByType(startersList, products, "Starter");
+        fillListByType(startersList, products, "Starter", controller);
         new EmptySpace().addTo(panel);
 
         new Label("=== MAINS ===").addTo(panel);
         this.mainsList = new ActionListBox().addTo(panel);
-        fillListByType(mainsList, products, "Main");
+        fillListByType(mainsList, products, "Main", controller);
         new EmptySpace().addTo(panel);
 
         new Label("=== DESSERTS ===").addTo(panel);
         this.dessertsList = new ActionListBox().addTo(panel);
-        fillListByType(dessertsList, products, "Dessert");
+        fillListByType(dessertsList, products, "Dessert", controller);
         new EmptySpace().addTo(panel);
 
         new Label("=== DRINKS ===").addTo(panel);
         this.drinksList = new ActionListBox().addTo(panel);
-        fillListByType(drinksList, products, "Drink");
+        fillListByType(drinksList, products, "Drink", controller);
 
         return panel;
     }
-    private static void fillListByType(ActionListBox actionListBox, List<Product> productsList, String type){
+    private static void fillListByType(ActionListBox actionListBox, List<Product> productsList, String type, MenuController controller){
         int i = 1;
         for (Product product : productsList){
             if (product.getType().toString().equals(type)){
-                actionListBox.addItem(i + ". " + product.getName() + " - " + product.getPrice(), ()->{});
+                actionListBox.addItem(i + ". " + product.getName() + " - " + product.getPrice(), ()->{
+                    controller.displayMenuItemDetails(product);
+                });
                 ++i;
             }
         }
-
     }
 //    private void refresh() {
 //        var products = controller.getProducts();
