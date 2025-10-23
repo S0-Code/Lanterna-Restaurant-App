@@ -84,6 +84,7 @@ public class ReservationView extends DialogWindow {
 
 
         var btnPrev = new Button("précédent", () -> changeMonth(-1));
+        lblMonth = new Label(getMonthTitle());
         var btnNext = new Button("suivant", () -> changeMonth(1));
 
         header.addComponent(btnPrev);
@@ -91,28 +92,12 @@ public class ReservationView extends DialogWindow {
         header.addComponent(btnNext);
         calendarContainer.addComponent(header);
 
-        var daysGrid = new GridLayout(7);
-        daysGrid.setHorizontalSpacing(2);
-        daysGrid.setVerticalSpacing(1);
-
-        var daysName = new Panel(daysGrid);
-        String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
-
-        for (String day : days) {
-            var lbl = new Label(day);
-            lbl.setPreferredSize(new TerminalSize(8, 2));
-            daysName.addComponent(lbl);
-        }
-
-        daysName.setPreferredSize(new TerminalSize(80, 2));
-        calendarContainer.addComponent(daysName);
-
         var grid = new GridLayout(7);
         grid.setHorizontalSpacing(2);
         grid.setVerticalSpacing(1);
 
         calendarPanel = new Panel(grid);
-        calendarPanel.setPreferredSize(new TerminalSize(80, 20));
+        calendarPanel.setPreferredSize(new TerminalSize(70, 12)); // largeur/hauteur du calendrier
 
         calendarContainer.addComponent(calendarPanel);
 
@@ -138,6 +123,12 @@ public class ReservationView extends DialogWindow {
     private void drawCalendar() {
         calendarPanel.removeAllComponents();
 
+        // Entêtes des jours
+        for (DayOfWeek day : DayOfWeek.values()) {
+            String name = day.getDisplayName(TextStyle.SHORT, Locale.FRENCH);
+            calendarPanel.addComponent(new Label(name).setLayoutData(GridLayout.createHorizontallyFilledLayoutData(1)));
+        }
+
         LocalDate firstDay = currentMonth.withDayOfMonth(1);
         int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7; // lundi = 0
         for (int i = 0; i < shift; i++) {
@@ -148,12 +139,12 @@ public class ReservationView extends DialogWindow {
         for (int d = 1; d <= days; d++) {
             LocalDate date = currentMonth.withDayOfMonth(d);
             var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
-            btnDay.setPreferredSize(new TerminalSize(8, 2));
+            btnDay.setPreferredSize(new TerminalSize(8, 2)); // largeur x hauteur de chaque case
 
 
             // Met en évidence la date sélectionnée
             if (date.equals(selectedDate)) {
-                btnDay.setLabel(String.format("[%-2d]", d));
+                btnDay.setLabel(String.format("[%-2d]", d)); // surligne plus proprement
             }
 
             calendarPanel.addComponent(btnDay);
