@@ -1,0 +1,63 @@
+package tgpr.restaurant.view;
+
+import com.googlecode.lanterna.gui2.*;
+import tgpr.restaurant.controller.HomeController;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public class HomeView extends BasicWindow {
+
+    private final HomeController controller;
+    private final Button btnLogin;
+    private final Button btnRegister;
+
+    public HomeView(HomeController controller) {
+        this.controller = controller;
+
+        setTitle("Restaurant - Page d'accueil");
+        setHints(List.of(Hint.CENTERED));
+
+        // --- Conteneur racine ---
+        Panel root = new Panel();
+        setComponent(root);
+
+        new EmptySpace().addTo(root);
+
+        // --- Boutons principaux ---
+        Panel buttons = new Panel()
+                .setLayoutManager(new LinearLayout(Direction.VERTICAL))
+                .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
+                .addTo(root);
+
+        btnLogin = new Button("Se connecter", controller::getLoginView).addTo(buttons);
+        btnRegister = new Button("S'inscrire", controller::getRegisterView).addTo(buttons);
+        new EmptySpace().addTo(root);
+// Boutons encore non disponibles (affichent un message TODO)
+        new Button("Réserver une table", controller::getTableBookingView).addTo(buttons);
+        new EmptySpace().addTo(root);
+// Boutons encore non disponibles (affichent un message TODO)
+        new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
+        new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+        new EmptySpace().addTo(root);
+
+        new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
+        new Button("Quitter", controller::exit).addTo(buttons);
+        new EmptySpace().addTo(root);
+
+        // --- Date simulée ---
+        Panel panelDate = new Panel(new GridLayout(2));
+        panelDate.addComponent(new Label("Date/Heure simulée : "));
+        panelDate.addComponent(
+                new TextBox(String.valueOf(LocalDate.now()))
+                        .setReadOnly(true)
+                        .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
+        );
+        root.addComponent(panelDate);
+    }
+
+    private void seedData() {
+        controller.seedData();
+        btnLogin.takeFocus();
+    }
+}

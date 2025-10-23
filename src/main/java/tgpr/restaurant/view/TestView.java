@@ -28,9 +28,33 @@ public class TestView extends DialogWindow {
         refresh();
     }
 
+//    private Panel createPanel() {
+//        var panel = Panel.gridPanel(1);
+//
+//        tblUsers = new ObjectTable<>(
+//                new ColumnSpec<>("Nom", User::getLastName),
+//                new ColumnSpec<>("Prénom", User::getFirstName),
+//                new ColumnSpec<>("Email", User::getEmail),
+//                new ColumnSpec<>("Rôle", User::getRole)
+//        ).centerCenter()
+//                .grow(true, true)
+//                .addTo(panel);
+//
+//        tblUsers.setSelectAction(this::displayUser);
+//
+//        return panel;
+//    }
+
     private Panel createPanel() {
         var panel = Panel.gridPanel(1);
 
+
+
+        Label lblWelcome = new Label("Vous êtes bien connecté !!!")
+                .centerCenter()
+                .addTo(panel);
+
+        // Tableau des utilisateurs
         tblUsers = new ObjectTable<>(
                 new ColumnSpec<>("Nom", User::getLastName),
                 new ColumnSpec<>("Prénom", User::getFirstName),
@@ -55,6 +79,7 @@ public class TestView extends DialogWindow {
 
         return panel;
     }
+
 
     private void displayUser() {
         controller.displayUser(tblUsers.getSelected());
