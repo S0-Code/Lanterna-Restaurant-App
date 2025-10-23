@@ -1,9 +1,12 @@
 package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.TerminalSize;
+import com.googlecode.lanterna.TextColor;
+import com.googlecode.lanterna.graphics.SimpleTheme;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.ReservationController;
+import tgpr.restaurant.controller.ReservationController.*;
 import tgpr.restaurant.model.Table;
 
 import java.time.*;
@@ -84,7 +87,6 @@ public class ReservationView extends DialogWindow {
 
 
         var btnPrev = new Button("précédent", () -> changeMonth(-1));
-        lblMonth = new Label(getMonthTitle());
         var btnNext = new Button("suivant", () -> changeMonth(1));
 
         header.addComponent(btnPrev);
@@ -92,12 +94,28 @@ public class ReservationView extends DialogWindow {
         header.addComponent(btnNext);
         calendarContainer.addComponent(header);
 
+        var daysGrid = new GridLayout(7);
+        daysGrid.setHorizontalSpacing(2);
+        daysGrid.setVerticalSpacing(1);
+
+        var daysName = new Panel(daysGrid);
+        String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
+
+        for (String day : days) {
+            var lbl = new Label(day);
+            lbl.setPreferredSize(new TerminalSize(8, 2));
+            daysName.addComponent(lbl);
+        }
+
+        daysName.setPreferredSize(new TerminalSize(80, 2));
+        calendarContainer.addComponent(daysName);
+
         var grid = new GridLayout(7);
         grid.setHorizontalSpacing(2);
         grid.setVerticalSpacing(1);
 
         calendarPanel = new Panel(grid);
-        calendarPanel.setPreferredSize(new TerminalSize(70, 12)); // largeur/hauteur du calendrier
+        calendarPanel.setPreferredSize(new TerminalSize(80, 20));
 
         calendarContainer.addComponent(calendarPanel);
 
@@ -119,15 +137,8 @@ public class ReservationView extends DialogWindow {
         drawCalendar();
     }
 
-    // --- Affiche le calendrier du mois courant ---
     private void drawCalendar() {
         calendarPanel.removeAllComponents();
-
-        // Entêtes des jours
-        for (DayOfWeek day : DayOfWeek.values()) {
-            String name = day.getDisplayName(TextStyle.SHORT, Locale.FRENCH);
-            calendarPanel.addComponent(new Label(name).setLayoutData(GridLayout.createHorizontallyFilledLayoutData(1)));
-        }
 
         LocalDate firstDay = currentMonth.withDayOfMonth(1);
         int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7; // lundi = 0
@@ -138,20 +149,36 @@ public class ReservationView extends DialogWindow {
         int days = currentMonth.lengthOfMonth();
         for (int d = 1; d <= days; d++) {
             LocalDate date = currentMonth.withDayOfMonth(d);
-            var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
-            btnDay.setPreferredSize(new TerminalSize(8, 2)); // largeur x hauteur de chaque case
+            boolean tableAvailable = ReservationController.isTableAvailable(
+                    cboTable.getSelectedIndex()+1,
+                    cboService.getSelectedItem(),
+                    date
+            );
 
+            // Si la table est disponible → bouton vert et cliquable
+            if (tableAvailable) {
+                // Si la table est disponible → bouton
+                var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
+                btnDay.setPreferredSize(new TerminalSize(8, 2));
 
-            // Met en évidence la date sélectionnée
-            if (date.equals(selectedDate)) {
-                btnDay.setLabel(String.format("[%-2d]", d)); // surligne plus proprement
+                // Met en évidence la date sélectionnée
+                if (date.equals(selectedDate)) {
+                    btnDay.setLabel(String.format("[%2d]", d));
+                }
+
+                calendarPanel.addComponent(btnDay);
+
+            } else {
+                // Si la table n’est pas disponible → pas de bouton
+                var lblDay = new Label(String.format(" %2d ", d));
+                lblDay.setPreferredSize(new TerminalSize(8, 2));
+                calendarPanel.addComponent(lblDay);
             }
-
-            calendarPanel.addComponent(btnDay);
         }
 
         lblMonth.setText(getMonthTitle());
     }
+
 
     private void changeMonth(int delta) {
         currentMonth = currentMonth.plusMonths(delta);
