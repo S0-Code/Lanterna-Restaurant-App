@@ -121,48 +121,61 @@ public class RegisterView extends DialogWindow {
         boolean valide = true;
 
         // Nom
-        if (txtNom.getText().trim().isEmpty()) {
-            errNom.setText("Nom requis");
+        if (txtNom.getText().trim().length() < 2) {
+            errNom.setText("Nom trop court (min. 2 caractères)");
             valide = false;
         } else {
             errNom.setText("");
         }
 
         // Prénom
-        if (txtPrenom.getText().trim().isEmpty()) {
-            errPrenom.setText("Prénom requis");
+        if (txtPrenom.getText().trim().length() < 2) {
+            errPrenom.setText("Prénom trop court (min. 2 caractères)");
             valide = false;
         } else {
             errPrenom.setText("");
         }
 
         // Email
-        if (txtEmail.getText().trim().isEmpty()) {
+        String email = txtEmail.getText().trim();
+        if (email.isEmpty()) {
             errEmail.setText("Email requis");
+            valide = false;
+        } else if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            errEmail.setText("Email invalide (doit contenir @ et .)");
             valide = false;
         } else {
             errEmail.setText("");
         }
 
         // Mot de passe
-        if (txtMotDePasse.getText().isEmpty()) {
+        String password = txtMotDePasse.getText();
+        if (password.isEmpty()) {
             errMotDePasse.setText("Mot de passe requis");
+            valide = false;
+        } else if (password.length() < 8 ||
+                !password.matches(".*[A-Z].*") ||
+                !password.matches(".*[0-9].*") ||
+                !password.matches(".*[^A-Za-z0-9].*")) {
+            errMotDePasse.setText("8 caractères min., 1 maj., 1 chiffre, 1 symbole");
             valide = false;
         } else {
             errMotDePasse.setText("");
         }
 
         // Confirmation mot de passe
-        if (txtConfirmation.getText().isEmpty()) {
-            errConfirmation.setText("Confirmation requise");
+        String confirmation = txtConfirmation.getText();
+        if (!confirmation.equals(password)) {
+            errConfirmation.setText("Les mots de passe ne correspondent pas");
             valide = false;
         } else {
             errConfirmation.setText("");
         }
 
-        // Téléphone
-        if (txtTelephone.getText().isEmpty()) {
-            errTelephone.setText("Téléphone requis");
+        // Téléphone (optionnel)
+        String tel = txtTelephone.getText().trim();
+        if (!tel.isEmpty() && !tel.matches("^(\\+32|0)\\d{8,9}$")) {
+            errTelephone.setText("Format de téléphone BE invalide");
             valide = false;
         } else {
             errTelephone.setText("");
@@ -172,6 +185,7 @@ public class RegisterView extends DialogWindow {
     }
 
 
+
     private void ajouter() {
         if (!validate()) return;
         controller.save(
@@ -179,8 +193,10 @@ public class RegisterView extends DialogWindow {
                 txtPrenom.getText(),
                 txtEmail.getText(),
                 txtMotDePasse.getText(),
-                User.Role.Client   // Le rôle est forcé à CLIENT
+                User.Role.Client,
+                txtTelephone.getText()
         );
+
     }
 
     private void retour() {
