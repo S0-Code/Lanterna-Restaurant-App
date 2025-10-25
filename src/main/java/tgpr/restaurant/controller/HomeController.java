@@ -32,8 +32,8 @@ public class HomeController extends Controller<HomeView> {
     }
 
     // Navigation vers la vue de réservation de table
-    public void getTableBookingView() {
-//        navigateTo(new TableBookingController());
+    public void getReservationView() {
+        navigateTo(new ReservationController);
     }
 
     // Navigation vers la vue du menu
