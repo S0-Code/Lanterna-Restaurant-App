@@ -32,7 +32,9 @@ public class HomeController extends Controller<HomeView> {
     }
 
     // Navigation vers la vue de réservation de table
-    public void getReservationView() { navigateTo(new ReservationController()); }
+    public void getTableBookingView() {
+//        navigateTo(new TableBookingController());
+    }
 
     // Navigation vers la vue du menu
     public void getDisplayMenuView() {
@@ -54,6 +56,5 @@ public class HomeController extends Controller<HomeView> {
     public void exit() {
         System.exit(0);
     }
-
 
 }
