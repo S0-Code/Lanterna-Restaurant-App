@@ -35,7 +35,7 @@ public class HomeView extends BasicWindow {
         btnRegister = new Button("S'inscrire", controller::getRegisterView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 // Boutons encore non disponibles (affichent un message TODO)
-        new Button("Réserver une table", controller::getTableReservationView).addTo(buttons);
+        new Button("Réserver une table", controller::getReservationView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 // Boutons encore non disponibles (affichent un message TODO)
         new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
