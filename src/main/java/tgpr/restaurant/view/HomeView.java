@@ -2,7 +2,9 @@ package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.gui2.*;
 import tgpr.restaurant.controller.HomeController;
+import tgpr.restaurant.model.Security;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class HomeView extends BasicWindow {
@@ -49,7 +51,7 @@ public class HomeView extends BasicWindow {
         panelDate.addComponent(new Label("Date/Heure : "));
         panelDate.addComponent(
                 new TextBox(java.time.LocalDateTime.now()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")))
+                        .format(DateTimeFormatter.ofPattern(Security.getTime())))
                         .setReadOnly(true)
                         .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
         );

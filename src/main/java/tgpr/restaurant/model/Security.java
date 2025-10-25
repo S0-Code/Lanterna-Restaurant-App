@@ -1,5 +1,8 @@
 package tgpr.restaurant.model;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 public class Security {
     private static User loggedUser = null;
 
@@ -23,7 +26,10 @@ public class Security {
         login(null);
     }
 
-//    public static boolean isAdmin() {
-//        return loggedUser != null && loggedUser.isAdmin();
-//    }
+    public static LocalDateTime setTime(){
+        return java.time.LocalDateTime.now();
+    }
+    public static String getTime(){
+        return setTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm"));
+    }
 }
