@@ -47,12 +47,6 @@ public class HomeController extends Controller<HomeView> {
 //        navigateTo(new CartController());
     }
 
-    // Réinitialiser la base de données
-    public void seedData() {
-        Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
-        System.out.println("La Base de donée a été mise à jour !");
-    }
-
     public void logout(){
         Security.logout();
         navigateTo(new  HomeController());

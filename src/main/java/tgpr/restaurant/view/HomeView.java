@@ -87,8 +87,7 @@ public class HomeView extends BasicWindow {
     }
 
     private void seedData() {
-        controller.seedData();
-//        btnLogin.takeFocus();
+        Global.seedData();
     }
 }
 
