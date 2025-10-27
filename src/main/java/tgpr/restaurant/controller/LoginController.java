@@ -26,7 +26,7 @@ public class LoginController extends Controller<LoginView> {
             var user = User.checkCredentials(email, password);
             if (user != null) {
                 Security.login(user);
-                navigateTo(new TestController());
+                navigateTo(new HomeController());
             } else {
                 showError(new Error("Incorrect email or password"));
             }
