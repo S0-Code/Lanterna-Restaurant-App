@@ -1,8 +1,18 @@
 package tgpr.restaurant.model;
 
+import tgpr.framework.Model;
+import tgpr.restaurant.RestaurantApp;
+
 import java.time.LocalDateTime;
 
 public class Global {
+
+    // Réinitialiser la base de données
+    public static void seedData() {
+        Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
+        System.out.println("La Base de donée a été mise à jour !");
+    }
+
     // --- Gestion du temps ---
     private static LocalDateTime simulatedTime = null; // heure simulée si définie
 
