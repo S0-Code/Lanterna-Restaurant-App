@@ -2,14 +2,14 @@ package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.gui2.*;
 import tgpr.restaurant.controller.HomeController;
+import tgpr.restaurant.model.Security;
 
 import java.util.List;
 
 public class HomeView extends BasicWindow {
 
     private final HomeController controller;
-    private final Button btnLogin;
-    private final Button btnRegister;
+
 
     public HomeView(HomeController controller) {
         this.controller = controller;
@@ -29,9 +29,16 @@ public class HomeView extends BasicWindow {
                 .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
                 .addTo(root);
 
-        btnLogin = new Button("Se connecter", controller::getLoginView).addTo(buttons);
-        btnRegister = new Button("S'inscrire", controller::getRegisterView).addTo(buttons);
-        new EmptySpace().addTo(buttons);
+        if (!Security.isLogged()){
+            Button btnLogin = new Button("Se connecter", controller::getLoginView).addTo(buttons);
+            Button btnRegister = new Button("S'inscrire", controller::getRegisterView).addTo(buttons);
+            new EmptySpace().addTo(buttons);
+        }
+
+        else {
+            Button btnLogout = new Button("Se déconnecter", controller::logout).addTo(buttons);
+        }
+
 // Boutons encore non disponibles (affichent un message TODO)
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
         new EmptySpace().addTo(buttons);
@@ -58,7 +65,7 @@ public class HomeView extends BasicWindow {
 
     private void seedData() {
         controller.seedData();
-        btnLogin.takeFocus();
+//        btnLogin.takeFocus();
     }
 }
 
