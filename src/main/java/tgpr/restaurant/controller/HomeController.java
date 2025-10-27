@@ -37,6 +37,7 @@ public class HomeController extends Controller<HomeView> {
         navigateTo(new ReservationController());
     }
 
+    // Navigation vers la vue des commandes
     public void getDisplayOrderView() {
         navigateTo(new DisplayOrderController());
     }
