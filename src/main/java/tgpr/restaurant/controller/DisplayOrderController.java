@@ -6,6 +6,7 @@ import tgpr.restaurant.model.Reservation;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.view.DisplayOrderView;
+import tgpr.restaurant.view.ReservationView;
 
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +23,13 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         return view;
     }
 
+    // Navigation vers la vue de réservation de table
+    public void getReservationView() {
+        navigateTo(new ReservationController());
+    }
+
+
+
     /**
      * Retourne les commandes du client connecté, ou liste vide si pas de user.
      */
@@ -31,9 +39,6 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         return user.getClientOrders();
     }
 
-    /**
-     * Retourne les réservations du client connecté, ou liste vide si pas de user.
-     */
 
 
     // Optionnel : navigation de retour

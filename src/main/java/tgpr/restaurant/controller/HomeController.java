@@ -38,9 +38,9 @@ public class HomeController extends Controller<HomeView> {
     }
 
     // Navigation vers la vue des commandes
-//    public void getDisplayOrderView() {
-//        navigateTo(new DisplayOrderController());
-//    }
+    public void getDisplayOrderView() {
+        navigateTo(new DisplayOrderController());
+    }
 
     // Navigation vers la vue du menu
     public void getDisplayMenuView() {
