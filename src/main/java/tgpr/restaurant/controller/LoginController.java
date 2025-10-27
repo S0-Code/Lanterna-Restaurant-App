@@ -51,6 +51,6 @@ public class LoginController extends Controller<LoginView> {
     }
 
     public void back() {
-//        navigateTo(new HomeController());
+        navigateTo(new HomeController());
     }
 }
