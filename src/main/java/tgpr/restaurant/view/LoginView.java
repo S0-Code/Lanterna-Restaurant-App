@@ -1,5 +1,6 @@
 package tgpr.restaurant.view;
 
+import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.*;
 import tgpr.framework.Configuration;
 import tgpr.restaurant.controller.LoginController;
@@ -38,10 +39,10 @@ public class LoginView extends BasicWindow {
                 .addTo(root);
 
         formlog.addComponent(new Label("Email : "));
-        txtEmail = new TextBox().addTo(formlog);
+        txtEmail = new TextBox(new TerminalSize(20, 1)).addTo(formlog);
 
         formlog.addComponent(new Label("Mot de passe : "));
-        txtPassword = new TextBox().setMask('*').addTo(formlog);
+        txtPassword = new TextBox(new TerminalSize(20, 1)).setMask('*').addTo(formlog);
 
         new EmptySpace().addTo(root);
 
@@ -61,12 +62,11 @@ public class LoginView extends BasicWindow {
         new EmptySpace().addTo(root);
 
         // --- Section de débogage (affichage identique à ton image) ---
-        Button btnSeedData = new Button("Reset Database", this::seedData);
         Panel debug = Panel.verticalPanel(LinearLayout.Alignment.Center,
                 new Button("Connexion admin par défaut", this::logAsDefaultAdmin),
                 new Button("Connexion employé par défaut", this::logAsDefaultEmployee),
-                new Button("Connexion client par défaut", this::logAsDefaultClient),
-                btnSeedData
+                new Button("Connexion client par défaut", this::logAsDefaultClient)
+
         );
         debug.withBorder(Borders.singleLine(" À des fins de débogage ")).addTo(root);
 
