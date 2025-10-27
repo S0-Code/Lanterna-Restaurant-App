@@ -3,6 +3,7 @@ package tgpr.restaurant.controller;
 import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.restaurant.RestaurantApp;
+import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.view.HomeView;
 //import tgpr.restaurant.view.LoginView;
@@ -50,6 +51,11 @@ public class HomeController extends Controller<HomeView> {
     public void seedData() {
         Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
         System.out.println("La Base de donée a été mise à jour !");
+    }
+
+    public void logout(){
+        Security.logout();
+        navigateTo(new  HomeController());
     }
 
     // Quitter l’application
