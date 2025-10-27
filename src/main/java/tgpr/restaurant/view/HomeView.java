@@ -2,6 +2,7 @@ package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.gui2.*;
 import tgpr.restaurant.controller.HomeController;
+import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Security;
 
 import java.util.List;
@@ -60,7 +61,7 @@ public class HomeView extends BasicWindow {
         panelDate.addComponent(new Label("Date/Heure : "));
 
         TextBox txtDateTime = new TextBox(
-                Security.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm"))
+                Global.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm"))
         ).addTo(panelDate);
 
 // Bouton pour modifier la date simulée
@@ -68,7 +69,7 @@ public class HomeView extends BasicWindow {
             try {
                 var formatter = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm");
                 var newTime = java.time.LocalDateTime.parse(txtDateTime.getText(), formatter);
-                Security.setTime(newTime);
+                Global.setTime(newTime);
                 showInfo("Heure simulée définie à : " + newTime.format(formatter));
             } catch (Exception e) {
                 showError("Format invalide. Utilisez : dd-MM-yyyy / HH:mm");
@@ -77,8 +78,8 @@ public class HomeView extends BasicWindow {
 
 // Bouton pour revenir à la vraie heure
         Button btnResetTime = new Button("Revenir à la date et l'heure réelles", () -> {
-            Security.resetTime();
-            txtDateTime.setText(Security.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")));
+            Global.resetTime();
+            txtDateTime.setText(Global.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")));
             showInfo("Heure réelle rétablie");
         }).addTo(panelDate);
 
@@ -87,8 +88,7 @@ public class HomeView extends BasicWindow {
     }
 
     private void seedData() {
-        controller.seedData();
-//        btnLogin.takeFocus();
+        Global.seedData();
     }
 }
 
