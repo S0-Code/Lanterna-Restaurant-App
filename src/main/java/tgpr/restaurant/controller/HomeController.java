@@ -38,7 +38,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue du menu
     public void getDisplayMenuView() {
-//        navigateTo(new MenuController());
+        navigateTo(new DisplayMenuController());
     }
 
     // Navigation vers la vue du panier

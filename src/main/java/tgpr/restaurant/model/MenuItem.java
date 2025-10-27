@@ -109,6 +109,8 @@ public class MenuItem extends Model {
             new Params("menu", menuId).add("product", productId));
     }
 
+
+
     public static List<MenuItem> getAll() {
         return queryList(MenuItem.class, "select * from menu_items");
     }
