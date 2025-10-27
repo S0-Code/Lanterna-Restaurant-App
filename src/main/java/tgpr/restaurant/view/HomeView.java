@@ -49,6 +49,7 @@ public class HomeView extends BasicWindow {
 // Boutons encore non disponibles (affichent un message TODO)
         new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
         new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+        new Button("mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
         new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
