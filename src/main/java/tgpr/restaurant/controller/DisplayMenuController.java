@@ -8,6 +8,9 @@ import java.util.List;
 
 public class DisplayMenuController extends Controller<DisplayMenuView> {
     private final DisplayMenuView view = new DisplayMenuView(this);
+    public void back(){
+        navigateTo(new HomeController());
+    }
 
     @Override
     public DisplayMenuView getView() {
