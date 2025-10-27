@@ -6,6 +6,9 @@ import tgpr.restaurant.model.Security;
 
 import java.util.List;
 
+import static tgpr.framework.Controller.showError;
+import static tgpr.framework.Controller.showInfo;
+
 public class HomeView extends BasicWindow {
 
     private final HomeController controller;
@@ -54,13 +57,32 @@ public class HomeView extends BasicWindow {
         // --- Date simulée ---
         Panel panelDate = new Panel(new GridLayout(2));
         panelDate.addComponent(new Label("Date/Heure : "));
-        panelDate.addComponent(
-                new TextBox(java.time.LocalDateTime.now()
-                        .format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")))
-                        .setReadOnly(true)
-                        .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center))
-        );
+
+        TextBox txtDateTime = new TextBox(
+                Security.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm"))
+        ).addTo(panelDate);
+
+// Bouton pour modifier la date simulée
+        Button btnSetTime = new Button("Modifier la date/heure", () -> {
+            try {
+                var formatter = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm");
+                var newTime = java.time.LocalDateTime.parse(txtDateTime.getText(), formatter);
+                Security.setTime(newTime);
+                showInfo("Heure simulée définie à : " + newTime.format(formatter));
+            } catch (Exception e) {
+                showError("Format invalide. Utilisez : dd-MM-yyyy / HH:mm");
+            }
+        }).addTo(panelDate);
+
+// Bouton pour revenir à la vraie heure
+        Button btnResetTime = new Button("Revenir à la date et l'heure réelles", () -> {
+            Security.resetTime();
+            txtDateTime.setText(Security.getTime().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm")));
+            showInfo("Heure réelle rétablie");
+        }).addTo(panelDate);
+
         root.addComponent(panelDate);
+
     }
 
     private void seedData() {
