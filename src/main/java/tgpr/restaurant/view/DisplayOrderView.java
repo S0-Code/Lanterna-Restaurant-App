@@ -6,30 +6,60 @@ import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.table.Table;
 import tgpr.restaurant.controller.DisplayOrderController;
+import tgpr.restaurant.model.Order;
+import tgpr.restaurant.model.Reservation;
+import tgpr.restaurant.model.Security;
+import com.googlecode.lanterna.gui2.menu.Menu;
+import com.googlecode.lanterna.gui2.menu.MenuBar;
+import com.googlecode.lanterna.gui2.menu.MenuItem;
+import tgpr.restaurant.model.User;
 
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.Collections;
+import static tgpr.framework.Controller.showError;
+import static tgpr.framework.Controller.showInfo;
 
 public class DisplayOrderView extends BasicWindow {
     private final Panel panel;
+    private final Table<String> reservationsTable;
+    private final Table<String> commandesTable;
+    private final Menu menuFile;
+
     public DisplayOrderView(DisplayOrderController controller) {
 
-        super("TGPR Restaurant");
 
-        // === FOND BLEU CENTRÉ ===
+        // === Fond et layout ===
         Panel background = new Panel(new BorderLayout());
-        background.setPreferredSize(new TerminalSize(100, 30)); // ajuste selon la taille de ton terminal
-        background.setLayoutManager(new BorderLayout());
+        background.setPreferredSize(new TerminalSize(100, 30));
 
-
-        // === PANNEAU PRINCIPAL GRIS AVEC CADRE ===
         panel = new Panel(new LinearLayout(Direction.VERTICAL));
-        panel.setLayoutManager(new LinearLayout(Direction.VERTICAL));
         panel.setPreferredSize(new TerminalSize(80, 22));
         panel.withBorder(Borders.singleLine("RestaurantApp"));
+        setTitle(getTitleWithUser());
 
-        // --- En-tête ---
-        panel.addComponent(new Label("Restaurant (Diop, Awa - Client) - Date simulée: 23/09/2025 12:30")
-                .setForegroundColor(TextColor.ANSI.WHITE));
+
+        MenuBar menuBar = new MenuBar().addTo(panel);
+        menuFile = new Menu("menu");
+        menuBar.add(menuFile);
+        MenuItem menuLogout = new MenuItem("Logout", controller::logout);
+        menuFile.add(menuLogout);
+        MenuItem menuExit = new MenuItem("Exit", controller::exit);
+        menuFile.add(menuExit);
+        // --- En-tête dynamique (utilise getFirstName/getLastName) ---
+//        String userName;
+//        if (Security.getLoggedUser() != null) {
+//            var u = Security.getLoggedUser();
+//            userName = u.getFirstName() + " " + u.getLastName() + " - " + (u.getRole() != null ? u.getRole() : "");
+//        } else {
+//            userName = "Visiteur";
+//        }
+
+//        String dateTime = Global.getTime()
+//                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+
+
+
         panel.addComponent(new Label("Utilisateur   Navigation")
                 .setForegroundColor(TextColor.ANSI.WHITE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
@@ -40,18 +70,9 @@ public class DisplayOrderView extends BasicWindow {
                 .addStyle(SGR.UNDERLINE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-        CheckBox cbReservations = new CheckBox("Afficher toutes les réservations (y compris passées et avec commande)");
-        cbReservations.setChecked(true);
-        panel.addComponent(cbReservations);
-        panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
-
-        Table<String> reservationsTable = new Table<>("Table", "Service", "Date", "Pers.", "En ligne");
-        reservationsTable.setPreferredSize(new TerminalSize(60, 3));
+        reservationsTable = new Table<>("Table", "Service", "Date", "Pers.", "En ligne");
+        reservationsTable.setPreferredSize(new TerminalSize(70, 6));
         panel.addComponent(reservationsTable);
-        panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
-
-        panel.addComponent(new Label("<Nouvelle réservation>")
-                .setForegroundColor(TextColor.ANSI.RED));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
         // --- Section COMMANDES ---
@@ -60,18 +81,60 @@ public class DisplayOrderView extends BasicWindow {
                 .addStyle(SGR.UNDERLINE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-        CheckBox cbCommandes = new CheckBox("Afficher aussi les commandes terminées (payées)");
-        cbCommandes.setChecked(false);
-        panel.addComponent(cbCommandes);
-        panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
-
-        Table<String> commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement");
-        commandesTable.setPreferredSize(new TerminalSize(60, 3));
+        commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement");
+        commandesTable.setPreferredSize(new TerminalSize(70, 6));
         panel.addComponent(commandesTable);
 
-        // --- Ajout du panneau principal dans un cadre centré ---
+        // --- Ajout du panneau principal ---
         background.addComponent(panel, BorderLayout.Location.CENTER);
         setComponent(background);
-        this.setHints(Collections.singletonList(Window.Hint.CENTERED));
+        this.setHints(java.util.Collections.singletonList(Window.Hint.CENTERED));
+
+        // Chargement des données (depuis controller)
+        loadData(controller);
+
+        // Option : bouton retour
+        Panel footer = new Panel(new LinearLayout(Direction.HORIZONTAL))
+                .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
+        new Button("Retour", controller::backToHome).addTo(footer);
+        panel.addComponent(new EmptySpace(new TerminalSize(0,1)));
+        panel.addComponent(footer);
+    }
+
+    private String getTitleWithUser() {
+        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName();
+    }
+
+    private void loadData(DisplayOrderController controller) {
+        // Nettoyage
+        reservationsTable.getTableModel().clear();
+        commandesTable.getTableModel().clear();
+
+        List<Reservation> reservations = controller.getClientReservations();
+        if (reservations == null) reservations = Collections.emptyList();
+        for (Reservation r : reservations) {
+            reservationsTable.getTableModel().addRow(
+                    r.getTableId() != -1 ? String.valueOf(r.getTableId()) : "-",
+                    String.valueOf(r.getServiceId()),
+                    r.getReservationDate() != null ? r.getReservationDate().toString() : "-",
+                    String.valueOf(r.getNumberOfPeople()),
+                    String.valueOf(r.getOnline())
+            );
+        }
+
+        List<Order> orders = controller.getClientOrders();
+        if (orders == null) orders = Collections.emptyList();
+        for (Order o : orders) {
+            commandesTable.getTableModel().addRow(
+                    o.getOrderDate() != null ? o.getOrderDate().toString() : "-",
+                    o.getTableId() != null ? String.valueOf(o.getTableId()) : "-",
+                    String.valueOf(o.getServiceId()),
+                    String.valueOf(o.getEffectivePeopleCount()),
+                    o.getTakeAway() ? "À emporter" : "Sur place",
+                    String.valueOf(o.getOnline()),
+                    o.getDiscount() != null ? o.getDiscount().toString() : "-",
+                    o.getPaymentMethod() != null ? o.getPaymentMethod().name() : "-"
+            );
+        }
     }
 }
