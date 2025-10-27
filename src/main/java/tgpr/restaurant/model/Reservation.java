@@ -23,21 +23,21 @@ public class Reservation extends Model {
 
     public Reservation(int numberOfPeople, int clientId, int tableId, int serviceId, boolean online, LocalDate reservationDate) {
         this.numberOfPeople = numberOfPeople;
-		this.clientId = clientId;
-		this.tableId = tableId;
-		this.serviceId = serviceId;
-		this.online = online;
-		this.reservationDate = reservationDate;
+        this.clientId = clientId;
+        this.tableId = tableId;
+        this.serviceId = serviceId;
+        this.online = online;
+        this.reservationDate = reservationDate;
     }
 
     public Reservation(int numberOfPeople, int clientId, int tableId, int serviceId, Integer employeeId, boolean online, LocalDate reservationDate) {
         this.numberOfPeople = numberOfPeople;
-		this.clientId = clientId;
-		this.tableId = tableId;
-		this.serviceId = serviceId;
-		this.employeeId = employeeId;
-		this.online = online;
-		this.reservationDate = reservationDate;
+        this.clientId = clientId;
+        this.tableId = tableId;
+        this.serviceId = serviceId;
+        this.employeeId = employeeId;
+        this.online = online;
+        this.reservationDate = reservationDate;
     }
 
     public Reservation copy() {
@@ -56,7 +56,7 @@ public class Reservation extends Model {
 
     public List<Order> getOrders() {
         return queryList(Order.class, "select * from orders where reservation=:id",
-            new Params("id", id));
+                new Params("id", id));
     }
 
     private int numberOfPeople;
@@ -162,15 +162,15 @@ public class Reservation extends Model {
     @Override
     public String toString() {
         return "Reservation[" +
-			"id=" + id +
-			", numberOfPeople=" + numberOfPeople +
-			", clientId=" + clientId +
-			", tableId=" + tableId +
-			", serviceId=" + serviceId +
-			", employeeId=" + employeeId +
-			", online=" + online +
-			", reservationDate=" + reservationDate +
-			"]";
+                "id=" + id +
+                ", numberOfPeople=" + numberOfPeople +
+                ", clientId=" + clientId +
+                ", tableId=" + tableId +
+                ", serviceId=" + serviceId +
+                ", employeeId=" + employeeId +
+                ", online=" + online +
+                ", reservationDate=" + reservationDate +
+                "]";
     }
 
     @Override
@@ -188,12 +188,12 @@ public class Reservation extends Model {
     @Override
     public void reload() {
         reload("select * from reservations where id=:id",
-            new Params("id", id));
+                new Params("id", id));
     }
 
     public static Reservation getByKey(int id) {
         return queryOne(Reservation.class, "select * from reservations where id=:id",
-            new Params("id", id));
+                new Params("id", id));
     }
 
     public static List<Reservation> getAll() {
@@ -205,31 +205,31 @@ public class Reservation extends Model {
         Reservation obj = getByKey(id);
         String sql;
         var params = new Params()
-			.add("id", id)
-			.add("number_of_people", numberOfPeople)
-			.add("client", clientId)
-			.add("table", tableId)
-			.add("service", serviceId)
-			.add("employee", employeeId == null ? null : employeeId)
-			.add("online", online)
-			.add("reservation_date", reservationDate);
+                .add("id", id)
+                .add("number_of_people", numberOfPeople)
+                .add("client", clientId)
+                .add("table", tableId)
+                .add("service", serviceId)
+                .add("employee", employeeId == null ? null : employeeId)
+                .add("online", online)
+                .add("reservation_date", reservationDate);
         if (obj == null) {
             if (this.id > 0)
                 throw new RuntimeException("Object not found");
             sql = "insert into reservations (number_of_people,client,`table`,service,employee,online,reservation_date) " +
-				"values (:number_of_people,:client,:table,:service,:employee,:online,:reservation_date)";
+                    "values (:number_of_people,:client,:table,:service,:employee,:online,:reservation_date)";
             int id = insert(sql, params);
             if (id > 0)
                 this.id = id;
         } else {
             sql = "update reservations set number_of_people=:number_of_people," +
-				"client=:client," +
-				"`table`=:table," +
-				"service=:service," +
-				"employee=:employee," +
-				"online=:online," +
-				"reservation_date=:reservation_date " +
-				"where id=:id";
+                    "client=:client," +
+                    "`table`=:table," +
+                    "service=:service," +
+                    "employee=:employee," +
+                    "online=:online," +
+                    "reservation_date=:reservation_date " +
+                    "where id=:id";
             c = execute(sql, params);
             Assert.isTrue(c == 1, "Something went wrong");
         }
@@ -239,7 +239,30 @@ public class Reservation extends Model {
 
     public void delete() {
         int c = execute("delete from reservations where id=:id",
-			new Params("id", id));
+                new Params("id", id));
         Assert.isTrue(c == 1, "Something went wrong");
+    }
+
+    /*
+        Vérifie si une table est disponible pour un service donné à une date.
+     */
+    public static boolean isTableAvailable(int tableId, String service, LocalDate date) {
+        String sql = """
+            select r.*
+            from reservations r
+            join services s on r.service = s.id
+            where r.`table` = :table
+              and s.name = :serviceName
+              and r.reservation_date = :date
+        """;
+
+
+        var params = new Params()
+                .add("table", tableId)
+                .add("serviceName", service)
+                .add("date", date);
+
+        List<Reservation> list = queryList(Reservation.class, sql, params);
+        return list.isEmpty();
     }
 }
