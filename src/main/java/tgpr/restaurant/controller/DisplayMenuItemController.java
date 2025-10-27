@@ -19,15 +19,11 @@ public class DisplayMenuItemController extends Controller<DisplayMenuItemView> {
         this.view = new DisplayMenuItemView(this, product);
     }
     public void addToCart(){
-        User user = Security.getLoggedUser();
-        List<OrderItem> cart = user.getCart();
-        cart.add(new OrderItem(0, product.getId(), 1, product.getPrice()));
-        user.setCart(cart);
+        Security.currentCart().add(new OrderItem(0, product.getId(), 1, product.getPrice()));
     }
 
     public void displayCart(){
-        User user = Security.getLoggedUser();
-        System.out.println(user.getCart());
+        System.out.println(Security.currentCart());
     }
 
     @Override

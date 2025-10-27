@@ -55,6 +55,8 @@ public class User extends Model {
         return new User(lastName, firstName, email, password, phone, role, blocked);
     }
 
+
+
     private int id;
 
     public int getId() {
@@ -156,7 +158,11 @@ public class User extends Model {
     }
 
     private List<OrderItem> cart = new ArrayList<OrderItem>();
+    private static final User GUEST = new User("guest", "guest", "guest@guest.com", "client", Role.Client);
 
+    public static User guest(){
+        return GUEST;
+    }
     public List<OrderItem> getCart() {
         return cart;
     }
