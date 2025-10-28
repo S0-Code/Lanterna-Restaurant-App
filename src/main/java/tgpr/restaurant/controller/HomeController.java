@@ -37,6 +37,11 @@ public class HomeController extends Controller<HomeView> {
         navigateTo(new ReservationController());
     }
 
+    // Navigation vers la vue des commandes
+    public void getDisplayOrderView() {
+        navigateTo(new DisplayOrderController());
+    }
+
     // Navigation vers la vue du menu
     public void getDisplayMenuView() {
         navigateTo(new DisplayMenuController());
@@ -45,12 +50,6 @@ public class HomeController extends Controller<HomeView> {
     // Navigation vers la vue du panier
     public void getMyCartView() {
 //        navigateTo(new CartController());
-    }
-
-    // Réinitialiser la base de données
-    public void seedData() {
-        Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
-        System.out.println("La Base de donée a été mise à jour !");
     }
 
     public void logout(){
