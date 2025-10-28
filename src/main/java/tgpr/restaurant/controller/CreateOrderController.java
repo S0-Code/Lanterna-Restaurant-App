@@ -82,6 +82,24 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         return reduction;
     }
 
+    // --- Getters pour les variables sélectionnées ---
+    public User getSelectedClient() {
+        return selectedClient;
+    }
+
+    public Table getSelectedTable() {
+        return selectedTable;
+    }
+
+    public Service getSelectedService() {
+        return selectedService;
+    }
+
+    public int getNumberOfPeople() {
+        return numberOfPeople;
+    }
+
+
     // === Gestion des produits de commande ===
     public void addProduct(Product product, int quantity) {
         var existing = orderItems.stream()
@@ -112,30 +130,63 @@ public class CreateOrderController extends Controller<CreateOrderView> {
 
     // === Création de la commande ===
     public Order createOrder(Order.PaymentMethod paymentMethod) {
-        Order order = new Order();
-        order.setOrderDate(Global.getTime().toLocalDate());
-        order.setClientId(selectedClient.getId());
-        order.setTableId(selectedTable != null ? selectedTable.getId() : null);
-        order.setTakeAway(takeAway);
-        order.setOnline(false);
-        order.setServiceId(selectedService.getId());
-        order.setEmployeeId(Security.isLogged() ? Security.getLoggedUser().getId() : null);
-        order.setReservationId(null);
-        order.setEffectivePeopleCount(numberOfPeople);
-        order.setDiscount(reduction);
-        order.setPaymentMethod(paymentMethod);
-        order.save();
+        try {
+            // --- Vérifications avant création ---
+            if (selectedClient == null)
+                throw new IllegalStateException("Aucun client sélectionné !");
+            if (selectedService == null)
+                throw new IllegalStateException("Aucun service sélectionné !");
+            if (orderItems.isEmpty())
+                throw new IllegalStateException("Aucun article dans la commande !");
+            if (paymentMethod == null)
+                throw new IllegalStateException("Méthode de paiement non choisie !");
 
-        for (OrderItem item : orderItems) {
-            item.setOrderId(order.getId());
-            item.save();
+            // --- Création de la commande ---
+            Order order = new Order();
+            order.setOrderDate(Global.getTime().toLocalDate());
+            order.setClientId(selectedClient.getId());
+            order.setTableId(selectedTable != null ? selectedTable.getId() : null);
+            order.setTakeAway(takeAway);
+            order.setOnline(false);
+            order.setServiceId(selectedService.getId());
+            order.setEmployeeId(Security.isLogged() ? Security.getLoggedUser().getId() : null);
+            order.setReservationId(null);
+            order.setEffectivePeopleCount(numberOfPeople);
+            order.setDiscount(reduction);
+            order.setPaymentMethod(paymentMethod);
+
+            // --- Sauvegarde ---
+            System.out.println("➡️ Enregistrement de la commande...");
+            order.save();
+            System.out.println("✅ Commande enregistrée avec ID : " + order.getId());
+
+            // --- Enregistrement des articles ---
+            for (OrderItem item : orderItems) {
+                item.setOrderId(order.getId());
+                item.save();
+                System.out.printf("   ➕ Article ajouté : %s x%d (%.2f €)%n",
+                        item.getProduct().getName(),
+                        item.getQuantity(),
+                        item.getPrice());
+            }
+
+            System.out.println("💾 Commande complète enregistrée avec succès !");
+            return order;
+
+        } catch (Exception e) {
+            System.err.println("❌ Erreur lors de la création de la commande : " + e.getMessage());
+            e.printStackTrace();
+            return null;
         }
-
-        return order;
     }
+
 
     @Override
     public CreateOrderView getView() {
         return new CreateOrderView(this);
+    }
+
+    public void getDisplayOrder() {
+        navigateTo(new  DisplayOrderController());
     }
 }

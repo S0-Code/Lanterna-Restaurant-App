@@ -17,11 +17,25 @@ public class CreateOrderView extends BasicWindow {
         this.controller = controller;
         setTitle("Créer une commande");
 
+        // --- Fond principal ---
+        Panel background = new Panel(new BorderLayout());
+        background.setPreferredSize(new TerminalSize(100, 30));
+
+        // --- Contenu principal ---
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
+        root.setPreferredSize(new TerminalSize(100, 34));
+        root.withBorder(Borders.singleLine("Nouvelle commande"));
+        background.addComponent(root, BorderLayout.Location.CENTER);
+
+        setComponent(background);
+
+        new EmptySpace().addTo(root);
 
         // === Informations de la commande ===
-        root.addComponent(new Label("Informations de la commande :").setLayoutData(Layouts.LINEAR_CENTER));
+        root.addComponent(new Label("Informations de la commande :"));
         Panel panelInfos = new Panel(new GridLayout(2));
+        new EmptySpace().addTo(root);
+
 
         panelInfos.addComponent(new Label("Client :"));
         ComboBox<String> cbClient = new ComboBox<>(controller.getClients().stream()
@@ -56,6 +70,7 @@ public class CreateOrderView extends BasicWindow {
         // === Produits disponibles ===
         root.addComponent(new EmptySpace());
         root.addComponent(new Label("Produits disponibles :"));
+        new EmptySpace().addTo(root);
 
         Table<String> productsTable = new Table<>("Nom", "Type", "Description", "Prix (€)");
         controller.getAvailableProducts().forEach(p ->
@@ -162,8 +177,29 @@ public class CreateOrderView extends BasicWindow {
 
         panel.addComponent(new Label("Voulez-vous créer cette commande ?"));
         panel.addComponent(new EmptySpace());
-        panel.addComponent(new Label(summaryText));
 
+        // Récupération des infos sélectionnées depuis le controller
+        String client = controller.getSelectedClient() != null
+                ? controller.formatClient(controller.getSelectedClient())
+                : "-";
+        String table = controller.getSelectedTable() != null
+                ? controller.formatTable(controller.getSelectedTable())
+                : "-";
+        String service = controller.getSelectedService() != null
+                ? controller.formatService(controller.getSelectedService())
+                : "-";
+        int people = controller.getNumberOfPeople();
+
+        // Affichage des infos de la commande
+        panel.addComponent(new Label("Client : " + client));
+        panel.addComponent(new Label("Table : " + table));
+        panel.addComponent(new Label("Service : " + service));
+        panel.addComponent(new Label("Personnes effectives : " + people));
+
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(new Label(summaryText)); // Sous-total, réduction, total
+
+        // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
             showPaymentDialog();
@@ -179,6 +215,7 @@ public class CreateOrderView extends BasicWindow {
         WindowBasedTextGUI gui = this.getTextGUI();
         gui.addWindowAndWait(popup);
     }
+
 
     // === POPUP paiement ===
     private void showPaymentDialog() {
@@ -211,11 +248,18 @@ public class CreateOrderView extends BasicWindow {
     private void showPopup(String title, String message) {
         BasicWindow popup = new BasicWindow(title);
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
         panel.addComponent(new Label(message));
         panel.addComponent(new EmptySpace());
-        panel.addComponent(new Button("OK", popup::close));
+
+        panel.addComponent(new Button("OK", () -> {
+            popup.close(); // ferme la fenêtre proprement
+            controller.getDisplayOrder(); //  puis navigue vers DisplayOrder
+        }));
+
         popup.setComponent(panel);
         popup.setHints(java.util.List.of(Window.Hint.CENTERED));
         this.getTextGUI().addWindowAndWait(popup);
     }
+
 }
