@@ -8,7 +8,7 @@ import tgpr.restaurant.model.Product;
 import java.util.List;
 
 
-public class DisplayMenuView extends DialogWindow {
+public class DisplayMenuView extends BasicWindow {
     private final DisplayMenuController controller;
 
     private ActionListBox menusList;
@@ -63,8 +63,7 @@ public class DisplayMenuView extends DialogWindow {
         new EmptySpace().addTo(panel);
         //Buttons don't work yet
         var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
-        new Button("Ajouter au panier", ()->{}).addTo(buttons);
-        new Button("Mon panier", ()->{}).addTo(buttons);
+        new Button("Mon panier", this::displayCart).addTo(buttons);
         new Button("Retour", this::back).addTo(buttons);
 
         return panel;
@@ -80,8 +79,11 @@ public class DisplayMenuView extends DialogWindow {
             }
         }
     }
-    public void back(){
+    private void back(){
         controller.back();
+    }
+    private void displayCart(){
+        controller.displayCart();
     }
 //    private void refresh() {
 //        var products = controller.getProducts();
