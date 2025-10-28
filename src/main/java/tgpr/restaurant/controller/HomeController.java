@@ -3,6 +3,7 @@ package tgpr.restaurant.controller;
 import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.restaurant.RestaurantApp;
+import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.view.HomeView;
 //import tgpr.restaurant.view.LoginView;
@@ -32,11 +33,18 @@ public class HomeController extends Controller<HomeView> {
     }
 
     // Navigation vers la vue de réservation de table
-    public void getReservationView() { navigateTo(new ReservationController()); }
+    public void getReservationView() {
+        navigateTo(new ReservationController());
+    }
+
+    // Navigation vers la vue des commandes
+    public void getDisplayOrderView() {
+        navigateTo(new DisplayOrderController());
+    }
 
     // Navigation vers la vue du menu
     public void getDisplayMenuView() {
-//        navigateTo(new MenuController());
+        navigateTo(new DisplayMenuController());
     }
 
     // Navigation vers la vue du panier
@@ -44,16 +52,14 @@ public class HomeController extends Controller<HomeView> {
 //        navigateTo(new CartController());
     }
 
-    // Réinitialiser la base de données
-    public void seedData() {
-        Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
-        System.out.println("La Base de donée a été mise à jour !");
+    public void logout(){
+        Security.logout();
+        navigateTo(new  HomeController());
     }
 
     // Quitter l’application
     public void exit() {
         System.exit(0);
     }
-
 
 }

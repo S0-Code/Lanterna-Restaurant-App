@@ -1,13 +1,24 @@
 package tgpr.restaurant.model;
 
-public class Security {
-    private static User loggedUser = null;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
+public class Security {
+
+
+    private static User loggedUser = null;
+    private static LocalDateTime simulatedTime = null; // heure simulée si définie
+
+
+    // --- Gestion utilisateur ---
     public static User getLoggedUser() {
         return loggedUser;
     }
 
     public static void login(User user) {
+        user.getCart().addAll(User.guest().getCart());
+        User.guest().getCart().clear();
         loggedUser = user;
     }
 
@@ -15,15 +26,20 @@ public class Security {
         return loggedUser != null;
     }
 
+    public static User getLoggedUserOrGuest() {
+        return isLogged() ? loggedUser : User.guest();
+    }
+
+    public static List<OrderItem> currentCart() {
+        return getLoggedUserOrGuest().getCart();
+    }
+
     public static boolean isLoggedUser(User user) {
         return loggedUser != null && loggedUser.equals(user);
     }
 
     public static void logout() {
-        login(null);
+        loggedUser = null;
     }
 
-//    public static boolean isAdmin() {
-//        return loggedUser != null && loggedUser.isAdmin();
-//    }
 }

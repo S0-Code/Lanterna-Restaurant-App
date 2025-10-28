@@ -15,213 +15,192 @@ public class RegisterView extends DialogWindow {
 
     private final RegisterController controller;
 
-    private final TextBox txtLastName;
-    private final TextBox txtFirstName;
+    private final TextBox txtNom;
+    private final TextBox txtPrenom;
     private final TextBox txtEmail;
-    private final TextBox txtPassword;
-    private final TextBox txtPasswordConfirm;
-    private final TextBox txtPhone;
-    private final ComboBox<User.Role> cboRole;
+    private final TextBox txtMotDePasse;
+    private final TextBox txtConfirmation;
+    private final TextBox txtTelephone;
 
-    private final Label errLastName;
-    private final Label errFirstName;
+    private final Label errNom;
+    private final Label errPrenom;
     private final Label errEmail;
-    private final Label errPassword;
-    private final Label errPasswordConfirm;
-    private final Label errPhone;
-    private final Label errRole;
-
-    private final Button btnAddUpdate;
+    private final Label errMotDePasse;
+    private final Label errConfirmation;
+    private final Label errTelephone;
 
     private final User user;
 
     public RegisterView(RegisterController controller, User user) {
-        super((user == null ? "Add " : "Update ") + "User");
+        super("Inscription Restaurant"); // Titre identique à la maquette prof
 
         this.user = user;
         this.controller = controller;
 
         setHints(List.of(Hint.CENTERED, Hint.FIXED_SIZE));
         setCloseWindowWithEscape(true);
-        setFixedSize(new TerminalSize(70, 20));
+        setFixedSize(new TerminalSize(60, 15));
+
 
         Panel root = new Panel();
         root.setLayoutManager(new GridLayout(2).setTopMarginSize(1));
 
-        // last_name
-        new Label("Last Name:").addTo(root);
-        txtLastName = new TextBox(new TerminalSize(20, 1))
+        // Nom
+        new Label("Nom :").addTo(root);
+        txtNom = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
-        errLastName = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
+        errNom = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // first_name
-        new Label("First Name:").addTo(root);
-        txtFirstName = new TextBox(new TerminalSize(20, 1))
+        // Prénom
+        new Label("Prénom :").addTo(root);
+        txtPrenom = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
-        errFirstName = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
+        errPrenom = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // email
-        new Label("Email:").addTo(root);
-        txtEmail = new TextBox(new TerminalSize(25, 1))
+        // Email
+        new Label("E-mail :").addTo(root);
+        txtEmail = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
         errEmail = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // password
-        new Label("Password:").addTo(root);
-        txtPassword = new TextBox(new TerminalSize(20, 1))
+        // Mot de passe
+        new Label("Mot de passe :").addTo(root);
+        txtMotDePasse = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setMask('*')
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
-        errPassword = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
+        errMotDePasse = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // confirm password
-        new Label("Confirm Password:").addTo(root);
-        txtPasswordConfirm = new TextBox(new TerminalSize(20, 1))
+        // Confirmation mot de passe
+        new Label("Confirmation :").addTo(root);
+        txtConfirmation = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setMask('*')
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
-        errPasswordConfirm = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
+        errConfirmation = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // phone
-        new Label("Phone (BE):").addTo(root);
-        txtPhone = new TextBox(new TerminalSize(15, 1))
+        // Téléphone
+        new Label("Téléphone (BE):").addTo(root);
+        txtTelephone = new TextBox(new TerminalSize(30, 1))
                 .addTo(root)
                 .setTextChangeListener((txt, byUser) -> validate());
         new EmptySpace().addTo(root);
-        errPhone = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
+        errTelephone = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
 
-        // role
-        new Label("Role:").addTo(root);
-        cboRole = new ComboBox<>(User.Role.valueOfIgnoreCase("client"), User.Role.valueOfIgnoreCase("employee"), User.Role.valueOfIgnoreCase("boss"))
-                .addTo(root)
-                .setPreferredSize(new TerminalSize(15, 1));
-        cboRole.addListener((selectedIndex, previousSelection, changedByUserInteraction) -> validate());
-        new EmptySpace().addTo(root);
-        errRole = new Label("").addTo(root).setForegroundColor(TextColor.ANSI.RED);
-
-        // blocked
-        new Label("Blocked:").addTo(root);
-        CheckBox chkBlocked = new CheckBox().addTo(root);
-
-        new EmptySpace().addTo(root);
+        // Centrage des boutons
         new EmptySpace().addTo(root);
 
-        // Buttons
-        var buttons = new Panel().addTo(root).setLayoutManager(new LinearLayout(Direction.HORIZONTAL));
-        btnAddUpdate = new Button(user == null ? "Add" : "Update", this::add).addTo(buttons);
-        new Button("Cancel", this::close).addTo(buttons);
+// Panneau horizontal centré
+        Panel pnlButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
+        pnlButtons.setLayoutData(GridLayout.createHorizontallyFilledLayoutData(2));
+        new Button("S'inscrire", this::ajouter).addTo(pnlButtons);
+        new Button("Retour", this::retour).addTo(pnlButtons);
+        new Button("Quitter", this::close).addTo(pnlButtons);
 
+        root.addComponent(pnlButtons, GridLayout.createHorizontallyFilledLayoutData(2));
         setComponent(root);
 
-        // Load user data if updating
+
         if (user != null) {
-            txtLastName.setText(ifNull(user.getLastName(), ""));
-            txtFirstName.setText(ifNull(user.getFirstName(), ""));
+            txtNom.setText(ifNull(user.getLastName(), ""));
+            txtPrenom.setText(ifNull(user.getFirstName(), ""));
             txtEmail.setText(ifNull(user.getEmail(), ""));
-            txtPhone.setText(ifNull(user.getPhone(), ""));
-            cboRole.setSelectedItem(user.getRole());
-            chkBlocked.setChecked(user.getBlocked());
+            txtTelephone.setText(ifNull(user.getPhone(), ""));
         }
     }
 
     private boolean validate() {
-        String emailRegex = "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$";
-        String passwordRegex = "^(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$";
-        String phoneRegex = "^(\\+32|0)4\\d{8}$";
-
-        boolean valid = true;
+        boolean valide = true;
 
         // Nom
-        if (txtLastName.getText().length() < 2) {
-            errLastName.setText("At least 2 chars");
-            valid = false;
+        if (txtNom.getText().trim().length() < 2) {
+            errNom.setText("Nom trop court (min. 2 caractères)");
+            valide = false;
         } else {
-            errLastName.setText("");
+            errNom.setText("");
         }
 
         // Prénom
-        if (txtFirstName.getText().length() < 2) {
-            errFirstName.setText("At least 2 chars");
-            valid = false;
+        if (txtPrenom.getText().trim().length() < 2) {
+            errPrenom.setText("Prénom trop court (min. 2 caractères)");
+            valide = false;
         } else {
-            errFirstName.setText("");
+            errPrenom.setText("");
         }
 
         // Email
-        if (!txtEmail.getText().matches(emailRegex)) {
-            errEmail.setText("Invalid email");
-            valid = false;
+        String email = txtEmail.getText().trim();
+        if (email.isEmpty()) {
+            errEmail.setText("Email requis");
+            valide = false;
+        } else if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            errEmail.setText("Email invalide (doit contenir @ et .)");
+            valide = false;
         } else {
             errEmail.setText("");
         }
 
-        // Mot de passe : requis si création ou si modifié
-        String pwd = txtPassword.getText();
-        String pwdConfirm = txtPasswordConfirm.getText();
-
-        if (user == null || !pwd.isEmpty() || !pwdConfirm.isEmpty()) {
-            if (!pwd.matches(passwordRegex)) {
-                errPassword.setText("Weak password");
-                valid = false;
-            } else {
-                errPassword.setText("");
-            }
-
-            if (!pwd.equals(pwdConfirm)) {
-                errPasswordConfirm.setText("Passwords differ");
-                valid = false;
-            } else {
-                errPasswordConfirm.setText("");
-            }
+        // Mot de passe
+        String password = txtMotDePasse.getText();
+        if (password.isEmpty()) {
+            errMotDePasse.setText("Mot de passe requis");
+            valide = false;
+        } else if (password.length() < 8 ||
+                !password.matches(".*[A-Z].*") ||
+                !password.matches(".*[0-9].*") ||
+                !password.matches(".*[^A-Za-z0-9].*")) {
+            errMotDePasse.setText("8 caractères min., 1 maj., 1 chiffre, 1 symbole");
+            valide = false;
         } else {
-            errPassword.setText("");
-            errPasswordConfirm.setText("");
+            errMotDePasse.setText("");
         }
 
-        // Téléphone
-        if (!txtPhone.getText().isEmpty() && !txtPhone.getText().matches(phoneRegex)) {
-            errPhone.setText("Invalid BE phone");
-            valid = false;
+        // Confirmation mot de passe
+        String confirmation = txtConfirmation.getText();
+        if (!confirmation.equals(password)) {
+            errConfirmation.setText("Les mots de passe ne correspondent pas");
+            valide = false;
         } else {
-            errPhone.setText("");
+            errConfirmation.setText("");
         }
 
-        // Rôle
-        User.Role selectedRole = cboRole.getSelectedItem();
-        if (!isValidRole(selectedRole)) {
-            errRole.setText("Invalid role");
-            valid = false;
+        // Téléphone (optionnel)
+        String tel = txtTelephone.getText().trim();
+        if (!tel.isEmpty() && !tel.matches("^(\\+32|0)\\d{8,9}$")) {
+            errTelephone.setText("Format de téléphone BE invalide");
+            valide = false;
         } else {
-            errRole.setText("");
+            errTelephone.setText("");
         }
 
-        return valid;
+        return valide;
     }
 
-    private void add() {
-        if (!validate()) {
-            System.out.println("not valid");
-            return; // stop si invalides
-        }
 
+
+    private void ajouter() {
+        if (!validate()) return;
         controller.save(
-                txtLastName.getText(),
-                txtFirstName.getText(),
+                txtNom.getText(),
+                txtPrenom.getText(),
                 txtEmail.getText(),
-                txtPassword.getText(),
-                cboRole.getSelectedItem()
+                txtMotDePasse.getText(),
+                User.Role.Client,
+                txtTelephone.getText()
         );
+
     }
 
-    private boolean isValidRole(User.Role role) {
-        return role != null;
+    private void retour() {
+        // Logique pour revenir au menu précédent ou à la vue antérieure
+        this.close(); // À adapter pour la navigation souhaitée
     }
 }
