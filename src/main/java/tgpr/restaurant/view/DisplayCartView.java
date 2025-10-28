@@ -1,0 +1,64 @@
+package tgpr.restaurant.view;
+
+import com.googlecode.lanterna.gui2.*;
+import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
+import tgpr.restaurant.controller.DisplayCartController;
+
+
+import java.util.List;
+import static tgpr.restaurant.model.Security.isLogged;
+
+public class DisplayCartView extends DialogWindow {
+    private final DisplayCartController controller;
+
+    public DisplayCartView(DisplayCartController controller) {
+        super("Restaurant – Mon panier");
+        this.controller = controller;
+
+        setHints(List.of(Hint.CENTERED));
+
+        var root = createPanel();
+        setComponent(root);
+
+//        refresh();
+    }
+
+    private Panel createPanel() {
+        var panel = Panel.gridPanel(1);
+
+        var cartItems = controller.getCartItems();
+        System.out.println("cartItems dans view : " + cartItems);
+
+        new Label("=== COMMANDE ===").addTo(panel);
+        new EmptySpace().addTo(panel);
+        if (!isLogged()){
+            new Label("Connexion requise pour passer commande").addTo(panel);
+            new EmptySpace().addTo(panel);
+        }
+        new Label("=== ARTICLES ===").addTo(panel);
+        new EmptySpace().addTo(panel);
+
+        var articles = new ActionListBox().addTo(panel);
+        for (int i = 0; i < cartItems.size(); ++i){
+            var article = cartItems.get(i);
+            articles.addItem((i +1)  + ". " + article.getProduct().getName() + " x" + article.getQuantity() + " - " + article.getPrice() * article.getQuantity() + " €", this::editArticle);
+        }
+
+        var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
+
+        new Button("Vider le panier", controller::clearCart).addTo(buttons);
+        new Button("Retour", controller::back).addTo(buttons);
+
+
+
+
+
+
+
+
+        return panel;
+    }
+    private void editArticle(){
+//        controller.editArticle();
+    }
+}

@@ -17,7 +17,7 @@ public class Security {
     }
 
     public static void login(User user) {
-        user.getCart().addAll(User.guest().getCart());
+        user.getCart().getCartItems().addAll(User.guest().getCart().getCartItems());
         User.guest().getCart().clear();
         loggedUser = user;
     }
@@ -30,7 +30,7 @@ public class Security {
         return isLogged() ? loggedUser : User.guest();
     }
 
-    public static List<OrderItem> currentCart() {
+    public static Cart currentCart() {
         return getLoggedUserOrGuest().getCart();
     }
 
