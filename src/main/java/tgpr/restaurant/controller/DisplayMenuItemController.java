@@ -17,6 +17,9 @@ public class DisplayMenuItemController extends Controller<DisplayMenuItemView> {
         this.product = product;
         this.view = new DisplayMenuItemView(this, product);
     }
+    public void back(){
+        navigateTo(new DisplayMenuController());
+    }
     public void addToCart(){
         boolean itemAlreadyInCart = false;
         for (OrderItem cartItem : Security.currentCart()){

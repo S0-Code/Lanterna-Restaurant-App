@@ -84,7 +84,7 @@ public class DisplayMenuItemView extends DialogWindow {
         var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(root);
         new Button("Ajouter au panier", this::addToCart).addTo(buttons);
         new Button("Mon panier", this::displayCart).addTo(buttons);
-        new Button("Retour", ()->{}).addTo(buttons);
+        new Button("Retour", this::back).addTo(buttons);
     }
 
     public void displayProducts (List<MenuItem> list, Panel panel) {
@@ -99,6 +99,9 @@ public class DisplayMenuItemView extends DialogWindow {
     }
     private void displayCart(){
         controller.displayCart();
+    }
+    private void back(){
+        controller.back();
     }
 
 
