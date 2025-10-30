@@ -13,7 +13,7 @@ public class DisplayMenuController extends Controller<DisplayMenuView> {
         navigateTo(new HomeController());
     }
     public void displayCart(){
-        System.out.println(Security.currentCart());
+        navigateTo(new DisplayCartController());
     }
 
     @Override
