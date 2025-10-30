@@ -16,10 +16,15 @@ public class EditCartController extends Controller<EditCartView> {
 
     public void increase() {
         Security.currentCart().setQuantity(article, Security.currentCart().getQuantity(article) +1);
-        System.out.println(article);
-        view.close();
-        navigateTo(new EditCartController(article));
-
+    }
+    public void decrease(){
+        if (Security.currentCart().getQuantity(article) == 1)
+            Security.currentCart().removeItem(article);
+        else
+            Security.currentCart().setQuantity(article, Security.currentCart().getQuantity(article) -1);
+    }
+    public void removeItem(){
+        Security.currentCart().removeItem(article);
     }
     @Override
     public EditCartView getView() {

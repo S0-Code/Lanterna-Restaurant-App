@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Cart {
-    private static List<OrderItem> cartItems = new ArrayList<OrderItem>();
+    private List<OrderItem> cartItems = new ArrayList<OrderItem>();
 
     public void addToCart(Product product){
         boolean itemAlreadyInCart = false;
@@ -22,11 +22,17 @@ public class Cart {
     }
     public int getQuantity (OrderItem article){
         int index = cartItems.indexOf(article);
-        return cartItems.get(index).getQuantity();
+        if (index >= 0)
+            return cartItems.get(index).getQuantity();
+        else
+            return -1;
     }
     public void setQuantity(OrderItem article, int quantity){
         int index = cartItems.indexOf(article);
         cartItems.get(index).setQuantity(quantity);
+    }
+    public void removeItem(OrderItem article){
+        cartItems.remove(article);
     }
 
     public List<OrderItem> getCartItems() {

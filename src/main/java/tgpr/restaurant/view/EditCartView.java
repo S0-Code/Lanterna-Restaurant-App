@@ -43,7 +43,7 @@ public class EditCartView extends DialogWindow {
 
         var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(root);
 
-        Button increase = new Button("< +1 >", controller::increase).addTo(buttons);
+        Button increase = new Button("< +1 >", this::increase).addTo(buttons);
         Button decrease = new Button("< -1 >", this::decrease).addTo(buttons);
         Button remove = new Button("Supprimer", this::remove).addTo(buttons);
 
@@ -55,26 +55,25 @@ public class EditCartView extends DialogWindow {
 
     private void refresh() {
         quantity = cart.getQuantity(article);
-        qtyLabel.setText("Quantité actuelle : " + quantity);
-    }
-
-    public int getQuantity() {
-        return quantity;
-    }
-
-    public void setQuantity(int quantity) {
-        this.quantity = quantity;
+        if (quantity == -1)
+            this.close();
+        else
+            qtyLabel.setText("Quantité actuelle : " + quantity);
     }
 
     private void remove() {
+        controller.removeItem();
+        refresh();
+    }
+    private void increase(){
+        controller.increase();
+        refresh();
     }
 
 
     private void decrease() {
-        if (cart.getQuantity(article) == 1)
-            remove();
-        else
-            quantity -= 1;
+        controller.decrease();
+        refresh();
 
     }
 
