@@ -46,6 +46,7 @@ public class EditCartView extends DialogWindow {
         Button increase = new Button("< +1 >", this::increase).addTo(buttons);
         Button decrease = new Button("< -1 >", this::decrease).addTo(buttons);
         Button remove = new Button("Supprimer", this::remove).addTo(buttons);
+        Button back = new Button("Retour", this::back).addTo(buttons);
 
         refresh();
 
@@ -74,7 +75,9 @@ public class EditCartView extends DialogWindow {
     private void decrease() {
         controller.decrease();
         refresh();
-
+    }
+    private void back(){
+        controller.back();
     }
 
 

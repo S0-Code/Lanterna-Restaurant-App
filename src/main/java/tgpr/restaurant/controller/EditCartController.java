@@ -26,6 +26,10 @@ public class EditCartController extends Controller<EditCartView> {
     public void removeItem(){
         Security.currentCart().removeItem(article);
     }
+    
+    public void back(){
+        view.close();
+    }
     @Override
     public EditCartView getView() {
         return view;
