@@ -59,14 +59,16 @@ public class DisplayCartView extends DialogWindow {
 
         return panel;
     }
-    private void editArticle(){
-//        controller.editArticle();
-    }
+
     private void refresh() {
+        articles.clearItems();
         var cartItems = controller.getCartItems();
         for (int i = 0; i < cartItems.size(); ++i){
             var article = cartItems.get(i);
-            articles.addItem((i +1)  + ". " + article.getProduct().getName() + " x" + article.getQuantity() + " - " + article.getPrice() * article.getQuantity() + " €", this::editArticle);
+            articles.addItem((i +1)  + ". " + article.getProduct().getName() + " x" + article.getQuantity() + " - " + article.getPrice() * article.getQuantity() + " €", ()->{
+                controller.editArticle(article);
+                refresh();
+            });
         }
 
     }

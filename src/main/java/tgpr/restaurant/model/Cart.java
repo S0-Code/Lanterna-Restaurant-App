@@ -20,6 +20,14 @@ public class Cart {
         if (!itemAlreadyInCart)
             cartItems.add(new OrderItem(0, product.getId(), 1, product.getPrice()));
     }
+    public int getQuantity (OrderItem article){
+        int index = cartItems.indexOf(article);
+        return cartItems.get(index).getQuantity();
+    }
+    public void setQuantity(OrderItem article, int quantity){
+        int index = cartItems.indexOf(article);
+        cartItems.get(index).setQuantity(quantity);
+    }
 
     public List<OrderItem> getCartItems() {
         return cartItems;

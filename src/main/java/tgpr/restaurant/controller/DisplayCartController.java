@@ -32,4 +32,7 @@ public class DisplayCartController extends Controller<DisplayCartView> {
         }
 
     }
+    public void editArticle(OrderItem article){
+        navigateTo(new EditCartController(article));
+    }
 }
