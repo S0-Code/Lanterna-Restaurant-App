@@ -45,6 +45,7 @@ public class HomeView extends BasicWindow {
 
 // Boutons encore non disponibles (affichent un message TODO)
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
+        new Button("Faire une commande", controller::getCreateOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 // Boutons encore non disponibles (affichent un message TODO)
         new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
