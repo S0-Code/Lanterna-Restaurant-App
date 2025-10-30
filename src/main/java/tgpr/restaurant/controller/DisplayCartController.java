@@ -25,6 +25,11 @@ public class DisplayCartController extends Controller<DisplayCartView> {
         view.close();
     }
     public void clearCart(){
-        Security.currentCart().clear();
+        if (askConfirmation("Etes-vous sûr de vouloir vider votre panier ?", "Vider le panier")) {
+            Security.currentCart().clear();
+            view.close();
+            navigateTo(new DisplayCartController());
+        }
+
     }
 }
