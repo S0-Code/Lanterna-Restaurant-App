@@ -91,5 +91,26 @@ public class HomeView extends BasicWindow {
     private void seedData() {
         Global.seedData();
     }
-}
 
+    public void showAccessDeniedPopup() {
+        BasicWindow popup = new BasicWindow("Accès refusé");
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        panel.addComponent(new Label("Vous n’avez pas les droits pour créer une commande."));
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(new Button("OK", popup::close));
+
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+
+        // ✅ Ici, la vue est attachée -> getTextGUI() n'est plus null
+        var gui = this.getTextGUI();
+        if (gui != null) {
+            gui.addWindowAndWait(popup);
+        }
+    }
+
+
+
+
+}
