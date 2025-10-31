@@ -157,18 +157,16 @@ public class User extends Model {
         this.blocked = blocked;
     }
 
-    private List<OrderItem> cart = new ArrayList<OrderItem>();
+
     private static final User GUEST = new User("guest", "guest", "guest@guest.com", "client", Role.Client);
 
     public static User guest(){
         return GUEST;
     }
-    public List<OrderItem> getCart() {
-        return cart;
-    }
+    private final Cart cart = new Cart();
 
-    public void setCart(List<OrderItem> cart) {
-        this.cart = cart;
+    public Cart getCart() {
+        return cart;
     }
 
     @Override

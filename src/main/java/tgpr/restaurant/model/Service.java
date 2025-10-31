@@ -6,11 +6,10 @@ import tgpr.framework.Params;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Service extends Model {
@@ -44,6 +43,38 @@ public class Service extends Model {
 
     public int getId() {
         return id;
+    }
+
+    private static String translateWeekDayToFrench(String weekDay) {
+        if (weekDay == null) return null;
+
+        return switch (weekDay.toLowerCase()) {
+            case "monday" -> "lundi";
+            case "tuesday" -> "mardi";
+            case "wednesday" -> "mercredi";
+            case "thursday" -> "jeudi";
+            case "friday" -> "vendredi";
+            case "saturday" -> "samedi";
+            case "sunday" -> "dimanche";
+            default -> weekDay; // si déjà en français
+        };
+    }
+
+    public static int getIdByDate(String time, String weekDay){
+
+        String weekDayFr = translateWeekDayToFrench(weekDay);
+
+        // On recherche en comparant lower(name) et week_day exact (on normalise weekDay en lower case)
+        Service s = queryOne(Service.class,
+                "select * from services where lower(name) = :time and week_day = :weekDay",
+                new Params().add("time", time == null ? null : time.toLowerCase())
+                        .add("weekDay", weekDay == null ? null : weekDayFr.toLowerCase())
+        );
+
+        if (s == null) {
+            throw new RuntimeException("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
+        }
+        return s.getId();
     }
 
     public void setId(int id) {

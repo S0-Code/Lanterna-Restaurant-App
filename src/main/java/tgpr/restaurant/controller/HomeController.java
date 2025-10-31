@@ -54,7 +54,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue du panier
     public void getMyCartView() {
-//        navigateTo(new CartController());
+        navigateTo(new DisplayCartController());
     }
 
     public void logout(){

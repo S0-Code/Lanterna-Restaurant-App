@@ -114,6 +114,11 @@ public class Table extends Model {
         return queryList(Table.class, "select * from tables");
     }
 
+    public static List<Table> getByCapacity(int capacity) {
+        return queryList(Table.class, "select * from tables where capacity<=:capacity+1 and capacity>=:capacity",
+            new Params("capacity", capacity));
+    }
+
     public Table save() {
         int c;
         Table obj = getByKey(id);
