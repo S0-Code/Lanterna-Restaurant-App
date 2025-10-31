@@ -44,7 +44,11 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue des commandes
     public void getDisplayOrderView() {
-        navigateTo(new DisplayOrderController());
+            if(currentUser!=null)
+                navigateTo(new DisplayOrderController());
+            else{
+                navigateTo(new LoginController());
+            }
     }
 
     // Navigation vers la vue du menu
