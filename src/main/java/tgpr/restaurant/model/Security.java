@@ -57,4 +57,15 @@ public class Security {
         loggedUser = null;
     }
 
+    // --- Vérification des rôles ---
+    public static boolean hasRole(User.Role... roles) {
+        if (loggedUser == null) return false;
+        for (User.Role role : roles) {
+            if (loggedUser.getRole() == role)
+                return true;
+        }
+        return false;
+    }
+
+
 }
