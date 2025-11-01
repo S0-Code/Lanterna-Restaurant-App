@@ -193,4 +193,8 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void getHomeView() {
         navigateTo(new HomeController());
     }
+    public void openPaymentView() {
+        navigateTo(new PayOrderController(this));
+    }
+
 }
