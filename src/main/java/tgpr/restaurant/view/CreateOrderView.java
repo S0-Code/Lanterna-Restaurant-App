@@ -56,6 +56,18 @@ public class CreateOrderView extends BasicWindow {
         CheckBox chkTakeAway = new CheckBox();
         panelInfos.addComponent(chkTakeAway);
 
+// 👉 Quand on coche "À emporter", on désactive la sélection de table
+        chkTakeAway.addListener((checked) -> {
+            if (checked) {
+                cbTable.setSelectedItem(null);   // vide la sélection
+                cbTable.setEnabled(false);       // grise la comboBox
+                controller.setTableByIndex(-1);  // envoie null côté controller
+            } else {
+                cbTable.setEnabled(true);        // réactive si décoché
+            }
+        });
+
+
         panelInfos.addComponent(new Label("Nombre de personnes :"));
         TextBox txtPeople = new TextBox("1");
         panelInfos.addComponent(txtPeople);
@@ -119,10 +131,16 @@ public class CreateOrderView extends BasicWindow {
             controller.setTakeAway(chkTakeAway.isChecked());
             controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
 
+            // ⚠️ Vérifie que le total n'est pas à 0
+            if (controller.getTotal() <= 0) {
+                showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
+                return;
+            }
+
             showConfirmation(lblTotal.getText());
         });
 
-        Button btnAnnuler = new Button("Annuler", this::close);
+        Button btnAnnuler = new Button("Annuler", controller::getHomeView);
 
         panelButtons.addComponent(btnCommander);
         panelButtons.addComponent(btnAnnuler);
@@ -256,6 +274,19 @@ public class CreateOrderView extends BasicWindow {
             popup.close(); // ferme la fenêtre proprement
             controller.getDisplayOrder(); //  puis navigue vers DisplayOrder
         }));
+
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
+    private void showInfoPopup(String title, String message) {
+        BasicWindow popup = new BasicWindow(title);
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        panel.addComponent(new Label(message));
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(new Button("OK", popup::close)); // pas de redirection
 
         popup.setComponent(panel);
         popup.setHints(java.util.List.of(Window.Hint.CENTERED));
