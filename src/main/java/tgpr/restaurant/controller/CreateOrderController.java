@@ -189,4 +189,8 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void getDisplayOrder() {
         navigateTo(new  DisplayOrderController());
     }
+
+    public void getHomeView() {
+        navigateTo(new HomeController());
+    }
 }
