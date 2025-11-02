@@ -51,8 +51,12 @@ public class DisplayCartController extends Controller<DisplayCartView> {
                 OrderItem finalOrderItem = orderItem.copy();
                 finalOrderItem.setOrderId(order.getId());
                 finalOrderItem.save();
-
             }
+            showMessage(
+                    "Votre commande a bien été enregistrée avec le numéro " + order.getId() + "!",
+                    "Succès",
+                    "OK"
+                    );
 
         }
 
