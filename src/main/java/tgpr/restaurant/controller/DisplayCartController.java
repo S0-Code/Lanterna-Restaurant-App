@@ -57,7 +57,7 @@ public class DisplayCartController extends Controller<DisplayCartView> {
                     "Succès",
                     "OK"
                     );
-
+            view.close();
         }
 
 

@@ -51,7 +51,8 @@ public class DisplayCartView extends DialogWindow {
 
         new Button("Vider le panier", this::clear).addTo(buttons);
         new Button("Retour", controller::back).addTo(buttons);
-
+        if(Security.isLogged())
+            buttons.addComponent(new Button("Valider", controller::confirmCart).addTo(buttons));
 
 
 
@@ -75,8 +76,7 @@ public class DisplayCartView extends DialogWindow {
                     refresh();
                 });
             }
-            if(Security.isLogged())
-                buttons.addComponent(new Button("Valider", controller::confirmCart).addTo(buttons));
+
 
         }
 
