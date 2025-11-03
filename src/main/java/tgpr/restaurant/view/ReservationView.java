@@ -3,21 +3,29 @@ package tgpr.restaurant.view;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
+import com.googlecode.lanterna.gui2.menu.Menu;
+import com.googlecode.lanterna.gui2.menu.MenuBar;
+import com.googlecode.lanterna.gui2.menu.MenuItem;
 import tgpr.restaurant.controller.ReservationController;
+import tgpr.restaurant.model.Global;
+import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.Table;
 
-import java.time.*;
+import java.time.LocalDate;
 import java.time.format.TextStyle;
-import java.util.*;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class ReservationView extends DialogWindow {
 
     private final ReservationController controller;
 
-    private TextBox txtNombrePersonnes;
+    private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
     private ComboBox<String> cboTable;
+    private List<Table> currentTables = new ArrayList<>();
 
     // --- Calendrier ---
     private Panel calendarPanel;
@@ -27,7 +35,6 @@ public class ReservationView extends DialogWindow {
 
     public ReservationView(ReservationController controller) {
         super("Réserver une table");
-
         this.controller = controller;
         setHints(List.of(Window.Hint.EXPANDED));
 
@@ -43,111 +50,175 @@ public class ReservationView extends DialogWindow {
     private Panel createPanel() {
         var panel = new Panel(new LinearLayout(Direction.VERTICAL));
 
-        // --- Sous-panneau pour les champs (labels + inputs) ---
+        // --- Menu utilisateur ---
+        MenuBar menuBar = new MenuBar().addTo(panel);
+        var menuFile = new Menu("Utilisateur");
+        menuBar.add(menuFile);
+        menuFile.add(new MenuItem("Logout", controller::logout));
+        menuFile.add(new MenuItem("Exit", controller::exit));
+
+        // --- Formulaire haut ---
         var formPanel = new Panel(new GridLayout(2));
         ((GridLayout) formPanel.getLayoutManager()).setHorizontalSpacing(1);
 
         // Nombre de personnes
         formPanel.addComponent(new Label("Nombre de personnes :"));
-        txtNombrePersonnes = new TextBox("1");
         txtNombrePersonnes.setPreferredSize(new TerminalSize(10, 1));
         formPanel.addComponent(txtNombrePersonnes);
+
+        txtNombrePersonnes.setTextChangeListener((newText, changedByUser) -> {
+            try {
+                if (!newText.isBlank()) {
+                    Integer.parseInt(newText);
+                    refresh();
+                }
+            } catch (NumberFormatException ignored) {}
+        });
 
         // Service
         formPanel.addComponent(new Label("Service :"));
         cboService = new ComboBox<>("Midi", "Soir");
         cboService.setPreferredSize(new TerminalSize(10, 1));
         formPanel.addComponent(cboService);
+        cboService.addListener(new ComboBox.Listener() {
+            @Override
+            public void onSelectionChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
+                if (changedByUser) drawCalendar();
+            }
+        });
 
         // Table
         formPanel.addComponent(new Label("Table assignée :"));
         cboTable = new ComboBox<>();
         cboTable.setPreferredSize(new TerminalSize(15, 1));
         formPanel.addComponent(cboTable);
+        cboTable.addListener(new ComboBox.Listener() {
+            @Override
+            public void onSelectionChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
+                if (changedByUser) drawCalendar();
+            }
+        });
 
-        // Ajout de formPanel
         panel.addComponent(formPanel);
-
         panel.addComponent(new EmptySpace());
 
         // --- Section calendrier ---
+        var calendarContainer = new Panel(new LinearLayout(Direction.VERTICAL));
 
-        var calendarContainer = new Panel(new GridLayout(1));
+        // Header du calendrier
         var header = new Panel(new GridLayout(3));
-        header.setLayoutData(GridLayout.createHorizontallyFilledLayoutData(1));
-        ((GridLayout) header.getLayoutManager()).setHorizontalSpacing(3);
-
         lblMonth = new Label(getMonthTitle());
-        lblMonth.setLayoutData(GridLayout.createLayoutData(
-                GridLayout.Alignment.CENTER, GridLayout.Alignment.CENTER, true, false
-        ));
-
-
-        var btnPrev = new Button("précédent", () -> changeMonth(-1));
-        lblMonth = new Label(getMonthTitle());
-        var btnNext = new Button("suivant", () -> changeMonth(1));
+        var btnPrev = new Button("Précédent", () -> changeMonth(-1));
+        var btnNext = new Button("Suivant", () -> changeMonth(1));
 
         header.addComponent(btnPrev);
         header.addComponent(lblMonth);
         header.addComponent(btnNext);
         calendarContainer.addComponent(header);
 
-        var grid = new GridLayout(7);
-        grid.setHorizontalSpacing(2);
-        grid.setVerticalSpacing(1);
+        // Jours de la semaine
+        var daysName = new Panel(new GridLayout(7));
+        String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
+        for (String day : days) daysName.addComponent(new Label(day));
+        calendarContainer.addComponent(daysName);
 
-        calendarPanel = new Panel(grid);
-        calendarPanel.setPreferredSize(new TerminalSize(70, 12)); // largeur/hauteur du calendrier
-
+        // Grille du calendrier
+        calendarPanel = new Panel(new GridLayout(7));
         calendarContainer.addComponent(calendarPanel);
 
         panel.addComponent(calendarContainer);
 
+        // --- Boutons bas ---
+        var footPanel = new Panel(new GridLayout(2));
+        var btnAbort = new Button("Annuler", controller::exit);
+        var btnConfirm = new Button("Confirmer ma réservation", () -> {
+            var user = Security.getLoggedUser();
+            if (user == null) {
+                MessageDialog.showMessageDialog(
+                        getTextGUI(),
+                        "Erreur",
+                        "Aucun utilisateur n'est connecté.\nVeuillez vous connecter avant de réserver."
+                );
+                return;
+            }
+
+            if (cboTable.getSelectedIndex() < 0 || cboService.getSelectedIndex() < 0) return;
+            if (selectedDate == null) return;
+
+            var selectedTable = currentTables.get(cboTable.getSelectedIndex());
+            var serviceIndex = cboService.getSelectedIndex(); // 0 = midi, 1 = soir
+
+            controller.addReservation(
+                    Integer.parseInt(txtNombrePersonnes.getText()),
+                    user.getId(),
+                    selectedTable.getId(),
+                    serviceIndex,
+                    selectedDate
+            );
+        });
+
+
+        footPanel.addComponent(btnAbort);
+        footPanel.addComponent(btnConfirm);
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(footPanel);
+
         return panel;
     }
 
-
-
     private void refresh() {
-        // Recharge la liste des tables
-        List<Table> tables = Table.getAll();
-        cboTable.clearItems();
-        for (Table t : tables) cboTable.addItem("Table "+t.getId()+" ("+t.getCapacity()+"p)");
-        if (!tables.isEmpty()) cboTable.setSelectedIndex(0);
+        int nb = 1;
+        try {
+            nb = Integer.parseInt(txtNombrePersonnes.getText());
+        } catch (NumberFormatException ignored) {}
 
-        // Recharge le calendrier
+        currentTables = Table.getByCapacity(nb);
+
+        cboTable.clearItems();
+        for (Table t : currentTables)
+            cboTable.addItem("Table " + t.getId() + " (" + t.getCapacity() + "p)");
+
+        if (!currentTables.isEmpty())
+            cboTable.setSelectedIndex(0);
+
         drawCalendar();
     }
 
-    // --- Affiche le calendrier du mois courant ---
     private void drawCalendar() {
         calendarPanel.removeAllComponents();
 
-        // Entêtes des jours
-        for (DayOfWeek day : DayOfWeek.values()) {
-            String name = day.getDisplayName(TextStyle.SHORT, Locale.FRENCH);
-            calendarPanel.addComponent(new Label(name).setLayoutData(GridLayout.createHorizontallyFilledLayoutData(1)));
-        }
-
         LocalDate firstDay = currentMonth.withDayOfMonth(1);
-        int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7; // lundi = 0
-        for (int i = 0; i < shift; i++) {
+        int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7;
+        for (int i = 0; i < shift; i++)
             calendarPanel.addComponent(new EmptySpace());
-        }
 
         int days = currentMonth.lengthOfMonth();
         for (int d = 1; d <= days; d++) {
             LocalDate date = currentMonth.withDayOfMonth(d);
-            var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
-            btnDay.setPreferredSize(new TerminalSize(8, 2)); // largeur x hauteur de chaque case
+            Table selectedTable = (cboTable.getSelectedIndex() >= 0 && cboTable.getSelectedIndex() < currentTables.size())
+                    ? currentTables.get(cboTable.getSelectedIndex())
+                    : null;
 
-
-            // Met en évidence la date sélectionnée
-            if (date.equals(selectedDate)) {
-                btnDay.setLabel(String.format("[%-2d]", d)); // surligne plus proprement
+            boolean tableAvailable = false;
+            if (selectedTable != null && cboService.getSelectedItem() != null) {
+                tableAvailable = ReservationController.isTableAvailable(
+                        selectedTable.getId(),
+                        cboService.getSelectedItem(),
+                        date
+                );
             }
 
-            calendarPanel.addComponent(btnDay);
+            if (tableAvailable && !Global.getTime().isAfter(date.atStartOfDay())) {
+                var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
+                btnDay.setPreferredSize(new TerminalSize(8, 2));
+                if (date.equals(selectedDate))
+                    btnDay.setLabel(String.format("[%2d]", d));
+                calendarPanel.addComponent(btnDay);
+            } else {
+                var lblDay = new Label(String.format(" %2d ", d));
+                lblDay.setPreferredSize(new TerminalSize(8, 2));
+                calendarPanel.addComponent(lblDay);
+            }
         }
 
         lblMonth.setText(getMonthTitle());
@@ -160,7 +231,7 @@ public class ReservationView extends DialogWindow {
 
     private void selectDate(LocalDate date) {
         selectedDate = date;
-        drawCalendar(); // redessine pour mettre à jour la sélection
+        drawCalendar();
     }
 
     private String getMonthTitle() {

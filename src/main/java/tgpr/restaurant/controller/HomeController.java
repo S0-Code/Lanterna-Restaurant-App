@@ -37,9 +37,34 @@ public class HomeController extends Controller<HomeView> {
         navigateTo(new ReservationController());
     }
 
+    // Navigation vers la vue de Faire une commande
+    public void getCreateOrderView() {
+        var currentUser = Security.getLoggedUser();
+
+        // 1) Pas connecté → message + redirection Login
+        if (currentUser == null) {
+            showInfo("Connexion requise");
+            navigateTo(new LoginController());
+            return;
+        }
+
+        // 2) Rôle autorisé → ouvrir la création de commande
+        if (currentUser.getRole() == User.Role.Employee || currentUser.getRole() == User.Role.Boss) {
+            navigateTo(new CreateOrderController());
+            return;
+        }
+
+        // 3) Rôle non autorisé → message d’accès refusé (pas de GUI direct)
+        showError("Vous n’avez pas les droits pour créer une commande.");
+    }
+
     // Navigation vers la vue des commandes
     public void getDisplayOrderView() {
-        navigateTo(new DisplayOrderController());
+        if(currentUser!=null)
+            navigateTo(new DisplayOrderController());
+        else{
+            navigateTo(new LoginController());
+        }
     }
 
     // Navigation vers la vue du menu
@@ -49,7 +74,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue du panier
     public void getMyCartView() {
-//        navigateTo(new CartController());
+        navigateTo(new DisplayCartController());
     }
 
     public void logout(){
