@@ -220,41 +220,14 @@ public class CreateOrderView extends BasicWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            showPaymentDialog();
+            controller.openPaymentView();
             popup.close();
+
         }));
         buttons.addComponent(new Button("Non", popup::close));
         panel.addComponent(new EmptySpace());
         panel.addComponent(buttons);
 
-        popup.setComponent(panel);
-        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
-
-        WindowBasedTextGUI gui = this.getTextGUI();
-        gui.addWindowAndWait(popup);
-    }
-
-
-    // === POPUP paiement ===
-    private void showPaymentDialog() {
-        BasicWindow popup = new BasicWindow("Enregistrer le paiement");
-        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
-
-        panel.addComponent(new Label("Méthode de paiement :"));
-        ComboBox<Order.PaymentMethod> cbPayment = new ComboBox<>(Order.PaymentMethod.values());
-        panel.addComponent(cbPayment);
-
-        Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
-        buttons.addComponent(new Button("Confirmer le paiement", () -> {
-            controller.createOrder(cbPayment.getSelectedItem());
-            showPopup("Succès", "Commande enregistrée avec succès !");
-            popup.close();
-            this.close();
-        }));
-        buttons.addComponent(new Button("Annuler", popup::close));
-
-        panel.addComponent(new EmptySpace());
-        panel.addComponent(buttons);
         popup.setComponent(panel);
         popup.setHints(java.util.List.of(Window.Hint.CENTERED));
 
