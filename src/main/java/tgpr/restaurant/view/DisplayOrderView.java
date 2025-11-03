@@ -6,6 +6,7 @@ import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.table.Table;
 import tgpr.restaurant.controller.DisplayOrderController;
+import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.Reservation;
 import tgpr.restaurant.model.Security;
@@ -24,6 +25,7 @@ public class DisplayOrderView extends BasicWindow {
     private final Table<String> reservationsTable;
     private final Table<String> commandesTable;
     private final Menu menuFile;
+    private final Menu menuNavigate;
 
     public DisplayOrderView(DisplayOrderController controller) {
 
@@ -39,12 +41,19 @@ public class DisplayOrderView extends BasicWindow {
 
 
         MenuBar menuBar = new MenuBar().addTo(panel);
-        menuFile = new Menu("menu");
+        menuFile = new Menu("Utilisateur");
         menuBar.add(menuFile);
         MenuItem menuLogout = new MenuItem("Logout", controller::logout);
         menuFile.add(menuLogout);
         MenuItem menuExit = new MenuItem("Exit", controller::exit);
         menuFile.add(menuExit);
+
+        menuNavigate = new Menu("Navigation");
+        menuBar.add(menuNavigate);
+        MenuItem reserverTable = new MenuItem("Reserver une table", controller::getReservationView);
+        menuNavigate.add(reserverTable);
+        MenuItem voirLaCarte = new MenuItem("Voir la carte", controller::getMenuView);
+        menuNavigate.add(voirLaCarte);
 
 
 
@@ -103,7 +112,7 @@ public class DisplayOrderView extends BasicWindow {
     }
 
     private String getTitleWithUser() {
-        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName() + " - " + Security.getLoggedUser().getRole() + "//" ;
+        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName() + " - " + Security.getLoggedUser().getRole() + "//" + " " + Global.getTime();
     }
 
     private void loadData(DisplayOrderController controller) {

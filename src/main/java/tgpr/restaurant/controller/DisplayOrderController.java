@@ -28,6 +28,11 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         navigateTo(new ReservationController());
     }
 
+    // Navigation vers la vue du menu
+    public void getMenuView() {
+        navigateTo(new DisplayMenuController());
+    }
+
 
 
     /**
