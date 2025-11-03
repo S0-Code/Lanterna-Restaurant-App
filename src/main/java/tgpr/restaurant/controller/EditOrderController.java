@@ -18,6 +18,13 @@ public class EditOrderController extends Controller<EditOrderView> {
     private int numberOfPeople;
     private double reduction;
 
+    // === Constructeur appelé depuis DisplayOrder ===
+    public EditOrderController(int orderId) {
+        loadOrder(orderId);          // Charge la commande
+        checkAccessRights();         // Vérifie le rôle de l'utilisateur
+    }
+
+
     // === Chargement de la commande existante ===
     public void loadOrder(int orderId) {
         currentOrder = Order.getByKey(orderId);
@@ -55,6 +62,32 @@ public class EditOrderController extends Controller<EditOrderView> {
                 .filter(p -> !p.getArchived())
                 .toList();
     }
+
+    // === Vérification des droits d’accès ===
+    private void checkAccessRights() {
+        var user = Security.getLoggedUser();
+
+        if (user == null) {
+            showError("Erreur", "Aucun utilisateur connecté.");
+            navigateTo(new HomeController());
+            return;
+        }
+
+        // Si c’est un client → consultation seule
+        if (user.getRole() == User.Role.Client) {
+            getView().showInfo("Mode consultation", "Vous consultez cette commande en lecture seule.");
+            // (on désactivera les boutons dans la vue)
+        }
+        // Si c’est un employé ou boss → modification autorisée
+        else if (user.getRole() == User.Role.Employee || user.getRole() == User.Role.Boss) {
+            System.out.println("✅ Accès accordé : modification autorisée.");
+        }
+        else {
+            showError("Accès refusé", "Votre rôle ne permet pas d’accéder à cette page.");
+            navigateTo(new DisplayOrderController());
+        }
+    }
+
 
     public User getSelectedClient() { return selectedClient; }
     public Table getSelectedTable() { return selectedTable; }
@@ -168,4 +201,19 @@ public class EditOrderController extends Controller<EditOrderView> {
     public EditOrderView getView() {
         return new EditOrderView(this);
     }
+
+    public void cancelOrder() {
+
+        // Vérifie les droits
+        var user = Security.getLoggedUser();
+        if (user == null || user.getRole() != User.Role.Boss) {
+            showError("Accès refusé", "Seul le patron peut supprimer une commande.");
+            return;
+        }
+
+        // Si tout est bon, demande à la vue d’afficher la confirmation
+        getView().showCancelConfirmation(currentOrder);
+    }
+
+
 }
