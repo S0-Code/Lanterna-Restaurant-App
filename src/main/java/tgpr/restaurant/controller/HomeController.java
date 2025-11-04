@@ -1,21 +1,12 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.framework.Model;
-import tgpr.restaurant.RestaurantApp;
+
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.view.HomeView;
-//import tgpr.restaurant.view.LoginView;
-//import tgpr.restaurant.view.RegisterView;
-//import tgpr.restaurant.view.MenuView;
-//import tgpr.restaurant.view.CartView;
-//import tgpr.restaurant.view.TableBookingView;
 
 public class HomeController extends Controller<HomeView> {
-
-    // Pour tester, on suppose qu'on a l'utilisateur actuel
-    private User currentUser = null; // null si pas connecté
 
     @Override
     public HomeView getView() {
@@ -60,7 +51,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue des commandes
     public void getDisplayOrderView() {
-        if(currentUser!=null)
+        if(Security.isLogged())
             navigateTo(new DisplayOrderController());
         else{
             navigateTo(new LoginController());
