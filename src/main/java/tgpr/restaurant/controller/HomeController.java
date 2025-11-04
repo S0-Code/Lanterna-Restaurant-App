@@ -54,6 +54,7 @@ public class HomeController extends Controller<HomeView> {
         if(Security.isLogged())
             navigateTo(new DisplayOrderController());
         else{
+            showInfo("Connexion requise");
             navigateTo(new LoginController());
         }
     }
