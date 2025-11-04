@@ -27,6 +27,8 @@ public class DisplayOrderView extends BasicWindow {
     private final Menu menuFile;
     private final Menu menuNavigate;
     private CheckBox showAllReservations;
+    private CheckBox showAllOrders;
+
 
 
     public DisplayOrderView(DisplayOrderController controller) {
@@ -70,6 +72,7 @@ public class DisplayOrderView extends BasicWindow {
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
         showAllReservations = new CheckBox("Afficher toutes les réservations (y compris passées et avec commande)");
+        showAllReservations.addListener(checkbox -> loadData(controller));
         panel.addComponent(showAllReservations);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
@@ -77,6 +80,7 @@ public class DisplayOrderView extends BasicWindow {
         reservationsTable.setPreferredSize(new TerminalSize(70, 6));
         panel.addComponent(reservationsTable);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
+
 
         Button btnCreer = new Button("Nouvelle réservation", controller::getReservationView);
         Panel boutonPanel = new Panel(new LinearLayout(Direction.HORIZONTAL));
@@ -93,13 +97,16 @@ public class DisplayOrderView extends BasicWindow {
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
 
-        CheckBox showAllOrders = new CheckBox("Afficher aussi les commandes terminées (payées)");
+        showAllOrders = new CheckBox("Afficher aussi les commandes terminées (payées)");
+        showAllOrders.addListener(checkbox -> loadData(controller));
         panel.addComponent(showAllOrders);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
-        showAllReservations.addListener(checkbox -> loadData(controller));
+
+
+
 
         commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement");
-        commandesTable.setPreferredSize(new TerminalSize(70, 6));
+        commandesTable.setPreferredSize(new TerminalSize(90, 12));
         panel.addComponent(commandesTable);
 
         // --- Ajout du panneau principal ---
@@ -156,17 +163,28 @@ public class DisplayOrderView extends BasicWindow {
 
         List<Order> orders = controller.getClientOrders();
         if (orders == null) orders = Collections.emptyList();
+        boolean afficherToutesCommandes = showAllOrders.isChecked();
         for (Order o : orders) {
-            commandesTable.getTableModel().addRow(
-                    o.getOrderDate() != null ? o.getOrderDate().toString() : "-",
-                    o.getTableId() != null ? String.valueOf(o.getTableId()) : "-",
-                    String.valueOf(o.getServiceId()),
-                    String.valueOf(o.getEffectivePeopleCount()),
-                    o.getTakeAway() ? "À emporter" : "Sur place",
-                    String.valueOf(o.getOnline()),
-                    o.getDiscount() != null ? o.getDiscount().toString() : "-",
-                    o.getPaymentMethod() != null ? o.getPaymentMethod().name() : "-"
-            );
+            // Filtre selon statut paiement : afficher tout ou seulement non payées
+            if (afficherToutesCommandes || o.getPaymentMethod() == null) {
+                String tableAffichage = (o.getTable() != null && o.getTable().getCapacity() != 0)
+                        ? "table " + o.getTableId() + " (" + o.getTable().getCapacity() + " pers.)"
+                        : (o.getTableId() != null ? "table " + o.getTableId() : "-");
+                String serviceNom = (o.getService() != null && o.getService().getName() != null)
+                        ? o.getService().getName()
+                        : "-";
+                commandesTable.getTableModel().addRow(
+                        o.getOrderDate() != null ? o.getOrderDate().toString() : "-",
+                        tableAffichage,
+                        serviceNom,
+                        String.valueOf(o.getEffectivePeopleCount()),
+                        o.getTakeAway() ? "À emporter" : "Sur place",
+                        o.getOnline() ? "oui" : "non",
+                        o.getDiscount() != null ? o.getDiscount().toString() : "-",
+                        o.getPaymentMethod() != null ? o.getPaymentMethod().name() : "-"
+                );
+            }
         }
+
     }
 }
