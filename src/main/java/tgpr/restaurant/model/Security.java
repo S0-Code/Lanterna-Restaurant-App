@@ -2,6 +2,7 @@ package tgpr.restaurant.model;
 
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class Security {
@@ -17,9 +18,23 @@ public class Security {
     }
 
     public static void login(User user) {
-        user.getCart().addAll(User.guest().getCart());
-        User.guest().getCart().clear();
+
+        Cart guestCart = User.guest().getCart();
+        Cart userCart = user.getCart();
+
+        System.out.println("guestCart == userCart ? " + (guestCart == userCart));
+        System.out.println("guestCart items (avant): " + guestCart.getCartItems().size());
+        System.out.println("userCart items (avant): " + userCart.getCartItems().size());
+
+        // copier les items sans modifier la liste qu'on parcourt
+        userCart.getCartItems().addAll(new ArrayList<>(guestCart.getCartItems()));
+
+        // vider le panier invité
+        guestCart.clear();
+
+        // connecter l'utilisateur
         loggedUser = user;
+
     }
 
     public static boolean isLogged() {
@@ -30,7 +45,7 @@ public class Security {
         return isLogged() ? loggedUser : User.guest();
     }
 
-    public static List<OrderItem> currentCart() {
+    public static Cart currentCart() {
         return getLoggedUserOrGuest().getCart();
     }
 
@@ -41,5 +56,16 @@ public class Security {
     public static void logout() {
         loggedUser = null;
     }
+
+    // --- Vérification des rôles ---
+    public static boolean hasRole(User.Role... roles) {
+        if (loggedUser == null) return false;
+        for (User.Role role : roles) {
+            if (loggedUser.getRole() == role)
+                return true;
+        }
+        return false;
+    }
+
 
 }

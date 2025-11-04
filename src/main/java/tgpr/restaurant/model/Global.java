@@ -32,4 +32,9 @@ public class Global {
     public static boolean isTimeSimulated() {
         return simulatedTime != null;
     }
+    public static String getFormattedTime() {
+        var formatter = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm");
+        return getTime().format(formatter) + (isTimeSimulated() ? " (Simulée)" : " (Réelle)");
+    }
+
 }

@@ -4,6 +4,7 @@ import tgpr.framework.Controller;
 import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.CreateOrderView;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -189,4 +190,25 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void getDisplayOrder() {
         navigateTo(new  DisplayOrderController());
     }
+
+    public void getHomeView() {
+        navigateTo(new HomeController());
+    }
+    public void openPaymentView() {
+        navigateTo(new PayOrderController(this));
+    }
+
+    public boolean isTakeAway() {
+        return takeAway;
+    }
+
+    public LocalDateTime formatDate() {
+        return Global.getTime();
+    }
+
+    public List<OrderItem> getOrderItems() {
+        return orderItems;
+    }
+
+
 }

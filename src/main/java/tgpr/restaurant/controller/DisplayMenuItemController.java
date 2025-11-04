@@ -21,16 +21,9 @@ public class DisplayMenuItemController extends Controller<DisplayMenuItemView> {
         navigateTo(new DisplayMenuController());
     }
     public void addToCart(){
-        boolean itemAlreadyInCart = false;
-        for (OrderItem cartItem : Security.currentCart()){
-            if (cartItem.getProductId() == product.getId()){
-                cartItem.setQuantity(cartItem.getQuantity() +1);
-                itemAlreadyInCart = true;
-            }
-        }
-        if (!itemAlreadyInCart)
-            Security.currentCart().add(new OrderItem(0, product.getId(), 1, product.getPrice()));
-
+        Security.currentCart().addToCart(product);
+        System.out.println(product);
+        System.out.println(Security.currentCart().getCartItems());
         MessageDialog.showMessageDialog(
                 view.getTextGUI(),
                 "Succès",
@@ -40,7 +33,7 @@ public class DisplayMenuItemController extends Controller<DisplayMenuItemView> {
     }
 
     public void displayCart(){
-        System.out.println(Security.currentCart());
+        navigateTo(new DisplayCartController());
     }
 
     @Override

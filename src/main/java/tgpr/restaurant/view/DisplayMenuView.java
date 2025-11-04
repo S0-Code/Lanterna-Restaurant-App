@@ -61,7 +61,7 @@ public class DisplayMenuView extends BasicWindow {
         new EmptySpace().addTo(panel);
 
         new EmptySpace().addTo(panel);
-        //Buttons don't work yet
+
         var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
         new Button("Mon panier", this::displayCart).addTo(buttons);
         new Button("Retour", this::back).addTo(buttons);
