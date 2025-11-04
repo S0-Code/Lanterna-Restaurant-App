@@ -7,10 +7,13 @@ import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
 import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
+import tgpr.framework.Controller;
+import tgpr.restaurant.controller.LoginController;
 import tgpr.restaurant.controller.ReservationController;
 import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.Table;
+import tgpr.restaurant.model.User;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
@@ -26,6 +29,7 @@ public class ReservationView extends DialogWindow {
     private ComboBox<String> cboService;
     private ComboBox<String> cboTable;
     private List<Table> currentTables = new ArrayList<>();
+    private User user = Security.getLoggedUser();
 
     // --- Calendrier ---
     private Panel calendarPanel;
@@ -49,13 +53,25 @@ public class ReservationView extends DialogWindow {
 
     private Panel createPanel() {
         var panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        panel.addComponent(new EmptySpace());
 
         // --- Menu utilisateur ---
         MenuBar menuBar = new MenuBar().addTo(panel);
         var menuFile = new Menu("Utilisateur");
         menuBar.add(menuFile);
-        menuFile.add(new MenuItem("Logout", controller::logout));
+        if (user == null) {
+            menuFile.add(new MenuItem("Login", controller::login));
+        } else {
+            menuFile.add(new MenuItem("Logout", controller::logout));
+        }
         menuFile.add(new MenuItem("Exit", controller::exit));
+        panel.addComponent(new EmptySpace());
+
+        //---
+        if (user == null){
+            panel.addComponent(new Label("Reservation en tant qu'invité.\nVous pourrez confirmer votre réservation après vous être connecté."));
+            panel.addComponent(new EmptySpace());
+        }
 
         // --- Formulaire haut ---
         var formPanel = new Panel(new GridLayout(2));
@@ -132,29 +148,27 @@ public class ReservationView extends DialogWindow {
         var footPanel = new Panel(new GridLayout(2));
         var btnAbort = new Button("Annuler", controller::exit);
         var btnConfirm = new Button("Confirmer ma réservation", () -> {
-            var user = Security.getLoggedUser();
-            if (user == null) {
-                MessageDialog.showMessageDialog(
-                        getTextGUI(),
-                        "Erreur",
-                        "Aucun utilisateur n'est connecté.\nVeuillez vous connecter avant de réserver."
-                );
-                return;
-            }
 
             if (cboTable.getSelectedIndex() < 0 || cboService.getSelectedIndex() < 0) return;
             if (selectedDate == null) return;
 
             var selectedTable = currentTables.get(cboTable.getSelectedIndex());
             var serviceIndex = cboService.getSelectedIndex(); // 0 = midi, 1 = soir
+            var nbPersonne = Integer.parseInt(txtNombrePersonnes.getText());
 
-            controller.addReservation(
-                    Integer.parseInt(txtNombrePersonnes.getText()),
-                    user.getId(),
-                    selectedTable.getId(),
-                    serviceIndex,
-                    selectedDate
-            );
+            if (controller.isTableAvailable(selectedTable.getId(),serviceIndex,selectedDate)) {
+                if (user == null) {
+                    showPreBooking(selectedDate, nbPersonne, serviceIndex, selectedTable);
+                } else {
+                    controller.addReservation(
+                            nbPersonne,
+                            user.getId(),
+                            selectedTable.getId(),
+                            serviceIndex,
+                            selectedDate
+                    );
+                }
+            }
         });
 
 
@@ -237,5 +251,35 @@ public class ReservationView extends DialogWindow {
     private String getMonthTitle() {
         return currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH)
                 + " " + currentMonth.getYear();
+    }
+
+    private void showPreBooking(LocalDate date, int nbPersonne, int service, Table table) {
+        BasicWindow popup = new BasicWindow("Réservation préparée");
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        panel.addComponent(new Label("Réservation préparée :"));
+        panel.addComponent(new Label("Date : " + date));
+        panel.addComponent(new Label("Nombre de personnes : " + nbPersonne));
+        String moment = (service == 1) ? "Midi" : "Soir";
+        panel.addComponent(new Label("Service : " + moment));
+        panel.addComponent(new Label("Table : Table " + table.getId() + " (" + table.getCapacity() + "p)"));
+        panel.addComponent(new EmptySpace());
+
+        panel.addComponent(new Label("Vous allez être redirigé vers la page de connexion pour confirmer votre réservation.")); // Sous-total, réduction, total
+
+        // Boutons
+        Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
+        buttons.addComponent(new Button("OK", () -> {
+            Controller.navigateTo(new LoginController());
+            controller.exit();
+        }));
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(buttons);
+
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+
+        WindowBasedTextGUI gui = this.getTextGUI();
+        gui.addWindowAndWait(popup);
     }
 }

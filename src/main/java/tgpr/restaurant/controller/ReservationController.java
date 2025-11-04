@@ -38,20 +38,25 @@ public class ReservationController extends Controller<ReservationView> {
         // récupère l'id du service ou lève une exception si introuvable
         int serviceId = Service.getIdByDate(moment, dayOfWeek);
 
-        // vérifie disponibilité
-        if (!Reservation.isTableAvailable(tableId, moment, date)) {
-            throw new RuntimeException("La table n'est plus disponible pour ce service à cette date.");
-        }
-
         // crée et enregistre
         Reservation newReservation = new Reservation(numberOfPeople, clientId, tableId, serviceId, true, date);
         newReservation.save();
+    }
+
+    public boolean isTableAvailable (int tableId, int time, LocalDate date){
+        String moment = (time == 1) ? "midi" : "soir";
+        return Reservation.isTableAvailable(tableId, moment, date);
     }
 
     public void logout(){
         Security.logout();
         getView().close();
         navigateTo(new HomeController());
+    }
+
+    public void login(){
+        getView().close();
+        navigateTo(new LoginController());
     }
 
     public void exit(){
