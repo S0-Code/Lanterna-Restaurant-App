@@ -15,7 +15,7 @@ import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
 
 
-
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Collections;
 
@@ -26,6 +26,8 @@ public class DisplayOrderView extends BasicWindow {
     private final Table<String> commandesTable;
     private final Menu menuFile;
     private final Menu menuNavigate;
+    private CheckBox showAllReservations;
+
 
     public DisplayOrderView(DisplayOrderController controller) {
 
@@ -54,6 +56,10 @@ public class DisplayOrderView extends BasicWindow {
         menuNavigate.add(reserverTable);
         MenuItem voirLaCarte = new MenuItem("Voir la carte", controller::getMenuView);
         menuNavigate.add(voirLaCarte);
+        MenuItem voirLePanier = new MenuItem("Voir le panier", controller::getPanierView);
+        menuNavigate.add(voirLePanier);
+        MenuItem voirLesTables = new MenuItem("Voir les tables", controller::getTableView);
+        menuNavigate.add(voirLesTables);
 
 
 
@@ -63,7 +69,7 @@ public class DisplayOrderView extends BasicWindow {
                 .addStyle(SGR.UNDERLINE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-        CheckBox showAllReservations = new CheckBox("Afficher toutes les réservations (y compris passées et avec commande)");
+        showAllReservations = new CheckBox("Afficher toutes les réservations (y compris passées et avec commande)");
         panel.addComponent(showAllReservations);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
@@ -90,6 +96,7 @@ public class DisplayOrderView extends BasicWindow {
         CheckBox showAllOrders = new CheckBox("Afficher aussi les commandes terminées (payées)");
         panel.addComponent(showAllOrders);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
+        showAllReservations.addListener(checkbox -> loadData(controller));
 
         commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement");
         commandesTable.setPreferredSize(new TerminalSize(70, 6));
@@ -122,15 +129,30 @@ public class DisplayOrderView extends BasicWindow {
 
         List<Reservation> reservations = controller.getClientReservations();
         if (reservations == null) reservations = Collections.emptyList();
+        LocalDate aujourdhui = Global.getTime().toLocalDate();
+        boolean afficherToutes = showAllReservations.isChecked();
+
         for (Reservation r : reservations) {
-            reservationsTable.getTableModel().addRow(
-                    r.getTableId() != -1 ? String.valueOf(r.getTableId()) : "-",
-                    String.valueOf(r.getServiceId()),
-                    r.getReservationDate() != null ? r.getReservationDate().toString() : "-",
-                    String.valueOf(r.getNumberOfPeople()),
-                    String.valueOf(r.getOnline())
-            );
+            // Filtre : on n'affiche que les réservations à venir SAUF si afficherToutes = true
+            if (afficherToutes || !r.getReservationDate().isBefore(aujourdhui)) {
+                String enLigne = r.getOnline() ? "oui" : "non";
+                String serviceNom = (r.getService() != null && r.getService().getName() != null)
+                        ? r.getService().getName()
+                        : "-";
+                String tableAffichage = (r.getTable() != null)
+                        ? "table " + r.getTableId() + " (" + r.getTable().getCapacity() + " pers.)"
+                        : "-";
+                reservationsTable.getTableModel().addRow(
+                        tableAffichage,
+                        serviceNom,
+                        r.getReservationDate() != null ? r.getReservationDate().toString() : "-",
+                        String.valueOf(r.getNumberOfPeople()),
+                        enLigne
+                );
+            }
         }
+
+
 
         List<Order> orders = controller.getClientOrders();
         if (orders == null) orders = Collections.emptyList();
