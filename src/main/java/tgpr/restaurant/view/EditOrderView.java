@@ -153,11 +153,11 @@ public class EditOrderView extends DialogWindow {
             showConfirmation(lblTotal.getText());
         });
 
-        Button btnAnnuler = new Button("Annuler", controller::cancelOrder);
+        Button btnSupprimer = new Button("Supprimer", controller::deleteOrder);
         Button btnRetour = new Button("Retour", this::close);
 
         panelButtons.addComponent(btnModifier);
-        panelButtons.addComponent(btnAnnuler);
+        panelButtons.addComponent(btnSupprimer);
         panelButtons.addComponent(btnRetour);
         root.addComponent(panelButtons);
 
