@@ -49,13 +49,26 @@ public class HomeController extends Controller<HomeView> {
         showError("Vous n’avez pas les droits pour créer une commande.");
     }
 
-    // Navigation vers la vue des commandes
+    // Navigation vers la vue des commandes (adaptée au rôle)
     public void getDisplayOrderView() {
-        if(Security.isLogged())
-            navigateTo(new DisplayOrderController());
-        else{
+        if (!Security.isLogged()) {
             showInfo("Connexion requise");
             navigateTo(new LoginController());
+            return;
+        }
+
+        var currentUser = Security.getLoggedUser();
+        switch (currentUser.getRole()) {
+            case Boss:
+                navigateTo(new DisplayOrderBossController());
+                break;
+            case Employee:
+                navigateTo(new DisplayOrderEmployeeController());
+                break;
+            case Client:
+            default:
+                navigateTo(new DisplayOrderController());
+                break;
         }
     }
 
