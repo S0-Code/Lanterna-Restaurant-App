@@ -43,6 +43,16 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         navigateTo(new DisplayCartController());  //pour le moment navigue vers panier car pas de vue table
     }
 
+    // Navigation vers la vue des modifs commandes
+    public void navigateToEditOrder(int reservationId) {
+        navigateTo(new EditOrderController(reservationId));
+    }
+
+    public User.Role getCurrentUserRole() {
+        User user = Security.getLoggedUser();
+        if (user == null) return null;
+        return user.getRole();
+    }
 
 
     /**

@@ -4,12 +4,13 @@ import com.googlecode.lanterna.SGR;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialogButton;
 import com.googlecode.lanterna.gui2.table.Table;
+import com.googlecode.lanterna.input.KeyStroke;
+import com.googlecode.lanterna.input.KeyType;
 import tgpr.restaurant.controller.DisplayOrderController;
-import tgpr.restaurant.model.Global;
-import tgpr.restaurant.model.Order;
-import tgpr.restaurant.model.Reservation;
-import tgpr.restaurant.model.Security;
+import tgpr.restaurant.model.*;
 import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
@@ -18,6 +19,7 @@ import com.googlecode.lanterna.gui2.menu.MenuItem;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 
 public class DisplayOrderView extends BasicWindow {
@@ -76,11 +78,47 @@ public class DisplayOrderView extends BasicWindow {
         panel.addComponent(showAllReservations);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-        reservationsTable = new Table<>("Table", "Service", "Date", "Pers.", "En ligne");
-        reservationsTable.setPreferredSize(new TerminalSize(70, 6));
+        reservationsTable = new Table<>("Table", "Service", "Date", "Pers.", "En ligne") {
+            @Override
+            public synchronized Result handleKeyStroke(KeyStroke keyStroke) {
+                if (keyStroke.getKeyType() == KeyType.Enter) {
+                    int selectedIndex = getSelectedRow();
+                    if (selectedIndex < 0) return Result.UNHANDLED;
+
+                    List<Reservation> reservations = controller.getClientReservations();
+                    if (reservations == null || selectedIndex >= reservations.size()) return Result.UNHANDLED;
+
+                    Reservation selected = reservations.get(selectedIndex);
+                    LocalDate today = Global.getTime().toLocalDate();
+                    User.Role userRole = controller.getCurrentUserRole();
+
+                    if (!selected.getReservationDate().isBefore(today)) {
+                        controller.getReservationView();
+                    } else {
+                        if (userRole == User.Role.Boss) { // adapte à ton enum exact
+                            controller.navigateToEditOrder(selected.getId());
+                        } else {
+                            MessageDialog.showMessageDialog(
+                                    DisplayOrderView.this.getTextGUI(),
+                                    "Erreur",
+                                    "Impossible d'éditer une réservation passée.\n"
+                                            + "Date de la réservation : " + selected.getReservationDate() + "\n"
+                                            + "Date système actuelle : " + today + "\n\n"
+                                            + "Seuls les patrons peuvent modifier des réservations passées.",
+                                    MessageDialogButton.OK
+                            );
+                        }
+                    }
+                    return Result.HANDLED;
+                }
+                return super.handleKeyStroke(keyStroke);
+            }
+        };
         panel.addComponent(reservationsTable);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
+        // Donne le focus à la CheckBox par défaut
+        showAllReservations.takeFocus();
 
         Button btnCreer = new Button("Nouvelle réservation", controller::getReservationView);
         Panel boutonPanel = new Panel(new LinearLayout(Direction.HORIZONTAL));
@@ -126,7 +164,7 @@ public class DisplayOrderView extends BasicWindow {
     }
 
     private String getTitleWithUser() {
-        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName() + " - " + Security.getLoggedUser().getRole() + "//" + " " + Global.getTime();
+        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName() + " - " + Security.getLoggedUser().getRole() + "//" + " " + "date : " + Global.getFormattedTime();
     }
 
     private void loadData(DisplayOrderController controller) {
