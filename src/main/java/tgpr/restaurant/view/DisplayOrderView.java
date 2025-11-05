@@ -141,11 +141,68 @@ public class DisplayOrderView extends BasicWindow {
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
 
+        commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement") {
+            @Override
+            public synchronized Result handleKeyStroke(KeyStroke keyStroke) {
+                if (keyStroke.getKeyType() == KeyType.Enter) {
+                    int selectedIndex = getSelectedRow();
+                    if (selectedIndex < 0) return Result.UNHANDLED;
+                    List<Order> orders = controller.getClientOrders();
+                    if (orders == null || selectedIndex >= orders.size()) return Result.UNHANDLED;
+                    Order selected = orders.get(selectedIndex);
 
+                    // ----- Construction du détail -----
+                    StringBuilder details = new StringBuilder();
+                    details.append("Détails de la commande:\n\n");
 
-        commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement");
+                    details.append("Client: ")
+                            .append(selected.getClient().getFirstName())
+                            .append(" ")
+                            .append(selected.getClient().getLastName())
+                            .append("\n");
+                    details.append("Date: ").append(selected.getOrderDate()).append("\n");
+                    details.append("Table: ").append(selected.getTable() != null ?
+                            "Table " + selected.getTableId() + " (" + selected.getTable().getCapacity() + "p)" : "-").append("\n");
+                    details.append("Service: ").append(selected.getService() != null ? selected.getService().getName() : "-").append("\n");
+                    details.append("Personnes effectives: ").append(selected.getEffectivePeopleCount()).append("\n");
+                    details.append("Type: ").append(selected.getTakeAway() ? "À emporter" : "Sur place").append("\n");
+                    details.append("En ligne: ").append(selected.getOnline() ? "Oui" : "Non").append("\n");
+                    details.append("\nArticles:\n");
+                    double sousTotal = 0.0;
+
+                    for (OrderItem item : selected.getOrderItems()) {
+                        Product p = item.getProduct();
+                        double totalItem = item.getQuantity() * item.getPrice();
+                        sousTotal += totalItem;
+                        details.append("- ").append(p != null ? p.getName() : "Inconnu")
+                                .append(" x").append(item.getQuantity())
+                                .append(" = ").append(String.format("%.2f", totalItem)).append(" €\n");
+                    }
+
+                    details.append("\nSous-total: ").append(String.format("%.2f", sousTotal)).append(" €\n");
+                    double remise = selected.getDiscount() != null ? selected.getDiscount() : 0.0;
+                    if (remise > 0)
+                        details.append("Remise: -").append(String.format("%.2f", remise)).append(" €\n");
+                    double total = sousTotal - remise;
+                    details.append("Montant total: ").append(String.format("%.2f", total)).append(" €\n");
+
+                    details.append("Paiement: ").append(selected.getPaymentMethod() != null ?
+                            selected.getPaymentMethod().name() : "En cours");
+
+                    MessageDialog.showMessageDialog(
+                            DisplayOrderView.this.getTextGUI(),
+                            "Détails de la commande",
+                            details.toString(),
+                            MessageDialogButton.OK
+                    );
+                    return Result.HANDLED;
+                }
+                return super.handleKeyStroke(keyStroke);
+            }
+        };
         commandesTable.setPreferredSize(new TerminalSize(90, 12));
         panel.addComponent(commandesTable);
+
 
         // --- Ajout du panneau principal ---
         background.addComponent(panel, BorderLayout.Location.CENTER);
