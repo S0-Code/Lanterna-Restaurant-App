@@ -28,6 +28,31 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         navigateTo(new ReservationController());
     }
 
+    // Navigation vers la vue du menu
+    public void getMenuView() {
+        navigateTo(new DisplayMenuController());
+    }
+
+    // Navigation vers la vue du panier
+    public void getPanierView() {
+        navigateTo(new DisplayCartController());
+    }
+
+    // Navigation vers la vue des tables
+    public void getTableView() {
+        navigateTo(new DisplayCartController());  //pour le moment navigue vers panier car pas de vue table
+    }
+
+    // Navigation vers la vue des modifs commandes
+    public void navigateToEditOrder(int reservationId) {
+        navigateTo(new EditOrderController(reservationId));
+    }
+
+    public User.Role getCurrentUserRole() {
+        User user = Security.getLoggedUser();
+        if (user == null) return null;
+        return user.getRole();
+    }
 
 
     /**
@@ -57,8 +82,8 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
 
 
 
-        public List<Reservation> getClientReservations() {
-            User currentUser = Security.getLoggedUser(); // ou Security.getLoggedUser() selon ton code
+    public List<Reservation> getClientReservations() {
+            User currentUser = Security.getLoggedUser();
             if (currentUser == null) return Collections.emptyList();
 
             // On utilise la méthode déjà définie dans User

@@ -7,6 +7,7 @@ import tgpr.framework.Params;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -84,6 +85,22 @@ public class Service extends Model {
     public List<Order> getOrders() {
         return queryList(Order.class, "select * from orders where service=:id",
             new Params("id", id));
+    }
+
+    public static int getServiceIdFunctionGlobalTime(){
+
+        Service s = queryOne(Service.class,
+                "select * from services where start_time < :time and end_time > :time and week_day = :day ",
+                new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                        .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString()))
+        );
+
+        if(s == null){
+            return -1;
+        }
+
+
+        return s.id;
     }
 
     public List<Reservation> getReservations() {
