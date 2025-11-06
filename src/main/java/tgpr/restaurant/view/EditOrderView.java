@@ -22,7 +22,7 @@ public class EditOrderView extends DialogWindow {
         background.setPreferredSize(new TerminalSize(100, 30));
 
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
-        root.setPreferredSize(new TerminalSize(100, 34));
+        root.setPreferredSize(new TerminalSize(100, 25));
         root.withBorder(Borders.singleLine("Modifier une commande"));
         background.addComponent(root, BorderLayout.Location.CENTER);
 

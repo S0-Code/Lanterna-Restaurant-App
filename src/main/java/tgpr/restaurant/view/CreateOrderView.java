@@ -23,7 +23,7 @@ public class CreateOrderView extends BasicWindow {
 
         // --- Contenu principal ---
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
-        root.setPreferredSize(new TerminalSize(100, 34));
+        root.setPreferredSize(new TerminalSize(100, 25));
         root.withBorder(Borders.singleLine("Nouvelle commande"));
         background.addComponent(root, BorderLayout.Location.CENTER);
 
