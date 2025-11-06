@@ -29,10 +29,11 @@ public class RegisterController extends Controller<RegisterView> {
     public User getUser() {
         return user;
     }
-    public void save(String lastName, String firstName, String email, String password, User.Role role) {
-        var hashedPassword = password.isBlank() ? password : hash(password);
-        user = new User(lastName, firstName, email, hashedPassword, role);
+    public void save(String lastName, String firstName, String email, String password, User.Role role, String phone) {
+        user = new User(lastName, firstName, email, password, role);
+        user.setPhone(phone); // si le constructeur ne le prend pas
         user.save();
         view.close();
     }
+
 }
