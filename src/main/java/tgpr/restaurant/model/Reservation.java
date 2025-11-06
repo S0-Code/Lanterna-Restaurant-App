@@ -275,4 +275,6 @@ public class Reservation extends Model {
     public static void setPendingReservation(Reservation r) {
         pendingReservation = r;
     }
+
+    public static void setPendingReservationNull(){pendingReservation = null;}
 }

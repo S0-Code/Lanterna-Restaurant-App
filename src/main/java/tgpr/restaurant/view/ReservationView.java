@@ -3,7 +3,6 @@ package tgpr.restaurant.view;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
-import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
 import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
@@ -79,7 +78,7 @@ public class ReservationView extends DialogWindow {
         var formPanel = new Panel(new GridLayout(2));
         ((GridLayout) formPanel.getLayoutManager()).setHorizontalSpacing(1);
 
-        if (user != null && user.getRole() == User.Role.Employee){
+        if (user != null && (user.getRole() == User.Role.Employee || user.getRole() == User.Role.Boss) ){
             formPanel.addComponent(new Label("Client :"));
             cboClient = new ComboBox<>(controller.getClients().stream()
                     .map(controller::formatClient).toList());
@@ -163,15 +162,18 @@ public class ReservationView extends DialogWindow {
             clientList = controller.getClients();
 
             var selectedTable = currentTables.get(cboTable.getSelectedIndex());
-            boolean connectedAsEmployee = user.getRole() == User.Role.Employee;
+            boolean connectedAsEmployeeOrBoss = false;
+            if (user != null){
+                connectedAsEmployeeOrBoss = (user.getRole() == User.Role.Employee) || (user.getRole() == User.Role.Boss);
+            }
             User selectedClient = User.guest();
-            if (connectedAsEmployee){
+            if (connectedAsEmployeeOrBoss){
                 selectedClient = clientList.get(cboClient.getSelectedIndex());
             }
             var serviceIndex = cboService.getSelectedIndex(); // 0 = midi, 1 = soir
             var nbPersonne = Integer.parseInt(txtNombrePersonnes.getText());
-            var userId = (user != null) ?  (connectedAsEmployee) ?  selectedClient.getId() : user.getId() : 0;
-            var employeeId = (user != null && connectedAsEmployee) ? user.getId() : null ;
+            var userId = (user != null) ?  (connectedAsEmployeeOrBoss) ?  selectedClient.getId() : user.getId() : 0;
+            var employeeId = (user != null && connectedAsEmployeeOrBoss) ? user.getId() : null ;
 
             controller.addReservation(
                     nbPersonne,
@@ -297,7 +299,6 @@ public class ReservationView extends DialogWindow {
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("OK", () -> {
             Controller.navigateTo(new LoginController());
-            controller.exit();
         }));
         panel.addComponent(new EmptySpace());
         panel.addComponent(buttons);

@@ -7,8 +7,7 @@ import tgpr.framework.Controller;
 import java.time.LocalDate;
 import java.util.List;
 
-import static tgpr.restaurant.model.Reservation.getPendingReservation;
-import static tgpr.restaurant.model.Reservation.setPendingReservation;
+import static tgpr.restaurant.model.Reservation.*;
 
 public class ReservationController extends Controller<ReservationView> {
     private final ReservationView view = new ReservationView(this);
@@ -44,6 +43,7 @@ public class ReservationController extends Controller<ReservationView> {
 
     public void saveReservation(){
         getPendingReservation().save();
+        setPendingReservationNull();
         System.out.println("Reservation enregistrée");
         navigateTo(new HomeController());
     }
