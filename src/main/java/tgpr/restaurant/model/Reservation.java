@@ -265,4 +265,14 @@ public class Reservation extends Model {
         List<Reservation> list = queryList(Reservation.class, sql, params);
         return list.isEmpty();
     }
+
+    private static Reservation pendingReservation;
+
+    public static Reservation getPendingReservation() {
+        return pendingReservation;
+    }
+
+    public static void setPendingReservation(Reservation r) {
+        pendingReservation = r;
+    }
 }

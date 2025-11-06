@@ -28,7 +28,9 @@ public class ReservationView extends DialogWindow {
     private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
     private ComboBox<String> cboTable;
+    private ComboBox<String> cboClient;
     private List<Table> currentTables = new ArrayList<>();
+    private List<User> clientList = new ArrayList<>();
     private User user = Security.getLoggedUser();
 
     // --- Calendrier ---
@@ -40,10 +42,10 @@ public class ReservationView extends DialogWindow {
     public ReservationView(ReservationController controller) {
         super("Réserver une table");
         this.controller = controller;
-        setHints(List.of(Window.Hint.EXPANDED));
+        setHints(List.of(Hint.EXPANDED));
 
         currentMonth = LocalDate.now().withDayOfMonth(1);
-        selectedDate = LocalDate.now();
+        selectedDate = currentMonth.withDayOfMonth(LocalDate.now().getDayOfMonth()+1);
 
         var root = createPanel();
         setComponent(root);
@@ -76,6 +78,13 @@ public class ReservationView extends DialogWindow {
         // --- Formulaire haut ---
         var formPanel = new Panel(new GridLayout(2));
         ((GridLayout) formPanel.getLayoutManager()).setHorizontalSpacing(1);
+
+        if (user != null && user.getRole() == User.Role.Employee){
+            formPanel.addComponent(new Label("Client :"));
+            cboClient = new ComboBox<>(controller.getClients().stream()
+                    .map(controller::formatClient).toList());
+            formPanel.addComponent(cboClient);
+        }
 
         // Nombre de personnes
         formPanel.addComponent(new Label("Nombre de personnes :"));
@@ -151,24 +160,34 @@ public class ReservationView extends DialogWindow {
 
             if (cboTable.getSelectedIndex() < 0 || cboService.getSelectedIndex() < 0) return;
             if (selectedDate == null) return;
+            clientList = controller.getClients();
 
             var selectedTable = currentTables.get(cboTable.getSelectedIndex());
+            boolean connectedAsEmployee = user.getRole() == User.Role.Employee;
+            User selectedClient = User.guest();
+            if (connectedAsEmployee){
+                selectedClient = clientList.get(cboClient.getSelectedIndex());
+            }
             var serviceIndex = cboService.getSelectedIndex(); // 0 = midi, 1 = soir
             var nbPersonne = Integer.parseInt(txtNombrePersonnes.getText());
+            var userId = (user != null) ?  (connectedAsEmployee) ?  selectedClient.getId() : user.getId() : 0;
+            var employeeId = (user != null && connectedAsEmployee) ? user.getId() : null ;
 
-            if (controller.isTableAvailable(selectedTable.getId(),serviceIndex,selectedDate)) {
-                if (user == null) {
-                    showPreBooking(selectedDate, nbPersonne, serviceIndex, selectedTable);
-                } else {
-                    controller.addReservation(
-                            nbPersonne,
-                            user.getId(),
-                            selectedTable.getId(),
-                            serviceIndex,
-                            selectedDate
-                    );
-                }
+            controller.addReservation(
+                    nbPersonne,
+                    userId,
+                    selectedTable.getId(),
+                    serviceIndex,
+                    employeeId,
+                    selectedDate
+            );
+
+            if (user == null) {
+                showPreBooking(selectedDate, nbPersonne, serviceIndex, selectedTable);
+            } else {
+                controller.saveReservation();
             }
+
         });
 
 
@@ -214,15 +233,22 @@ public class ReservationView extends DialogWindow {
                     : null;
 
             boolean tableAvailable = false;
+            boolean serviceExist = false;
+
             if (selectedTable != null && cboService.getSelectedItem() != null) {
                 tableAvailable = ReservationController.isTableAvailable(
                         selectedTable.getId(),
-                        cboService.getSelectedItem(),
+                        cboService.getSelectedIndex(),
+                        date
+                );
+
+                serviceExist = ReservationController.serviceExist(
+                        cboService.getSelectedIndex(),
                         date
                 );
             }
 
-            if (tableAvailable && !Global.getTime().isAfter(date.atStartOfDay())) {
+            if (tableAvailable && serviceExist && !Global.getTime().isAfter(date.atStartOfDay())) {
                 var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
                 btnDay.setPreferredSize(new TerminalSize(8, 2));
                 if (date.equals(selectedDate))
@@ -277,7 +303,7 @@ public class ReservationView extends DialogWindow {
         panel.addComponent(buttons);
 
         popup.setComponent(panel);
-        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        popup.setHints(List.of(Hint.CENTERED));
 
         WindowBasedTextGUI gui = this.getTextGUI();
         gui.addWindowAndWait(popup);
