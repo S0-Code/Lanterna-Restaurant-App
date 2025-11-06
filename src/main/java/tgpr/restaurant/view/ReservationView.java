@@ -43,7 +43,7 @@ public class ReservationView extends DialogWindow {
         this.controller = controller;
         setHints(List.of(Hint.EXPANDED));
 
-        currentMonth = LocalDate.now().withDayOfMonth(1);
+        currentMonth = LocalDate.from(Global.getTime()).withDayOfMonth(1);
         selectedDate = currentMonth.withDayOfMonth(LocalDate.now().getDayOfMonth()+1);
 
         var root = createPanel();
@@ -298,6 +298,7 @@ public class ReservationView extends DialogWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("OK", () -> {
+            this.close();
             Controller.navigateTo(new LoginController());
         }));
         panel.addComponent(new EmptySpace());
