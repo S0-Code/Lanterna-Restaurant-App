@@ -40,7 +40,7 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
 
     // Navigation vers la vue des tables
     public void getTableView() {
-        navigateTo(new DisplayCartController());  //pour le moment navigue vers panier car pas de vue table
+        navigateTo(new DisplayTablesAvailabilityController());  //pour le moment navigue vers panier car pas de vue table
     }
 
     // Navigation vers la vue des modifs commandes
