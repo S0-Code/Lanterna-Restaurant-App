@@ -45,6 +45,11 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
         navigateTo(new DisplayCartController());
     }
 
+    // Navigation vers la vue du panier
+    public void getPanierView() {
+        navigateTo(new DisplayCartController());
+    }
+
     // Retour accueil
     public void backToHome() {
         navigateTo(new HomeController());

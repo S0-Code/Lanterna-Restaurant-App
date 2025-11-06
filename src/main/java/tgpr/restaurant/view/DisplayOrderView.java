@@ -15,38 +15,41 @@ import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
 
-
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 
 public class DisplayOrderView extends BasicWindow {
-    private final Panel panel;
+    // Tables d'affichage
     private final Table<String> reservationsTable;
     private final Table<String> commandesTable;
+
+    // Menus (utilisateur, navigation, etc.)
     private final Menu menuFile;
     private final Menu menuNavigate;
+
+    // Interfaces de filtrage et d'options
     private CheckBox showAllReservations;
     private CheckBox showAllOrders;
 
-
+    // IMPORTANT : Listes synchronisées avec l'affichage des tables
+    private List<Reservation> displayedReservations = Collections.emptyList();
+    private List<Order> displayedOrders = Collections.emptyList();
 
     public DisplayOrderView(DisplayOrderController controller) {
-
-
-        // === Fond et layout ===
+        // --- Layout principal ---
         Panel background = new Panel(new BorderLayout());
         background.setPreferredSize(new TerminalSize(100, 30));
 
-        panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
         panel.setPreferredSize(new TerminalSize(80, 22));
         panel.withBorder(Borders.singleLine("RestaurantApp"));
         setTitle(getTitleWithUser());
 
-
+        // --- MenuBar ---
         MenuBar menuBar = new MenuBar().addTo(panel);
+
         menuFile = new Menu("Utilisateur");
         menuBar.add(menuFile);
         MenuItem menuLogout = new MenuItem("Logout", controller::logout);
@@ -65,37 +68,37 @@ public class DisplayOrderView extends BasicWindow {
         MenuItem voirLesTables = new MenuItem("Voir les tables", controller::getTableView);
         menuNavigate.add(voirLesTables);
 
-
-
         // --- Section RÉSERVATIONS ---
         panel.addComponent(new Label("RESERVATIONS")
                 .setForegroundColor(TextColor.ANSI.BLUE)
                 .addStyle(SGR.UNDERLINE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
+        // Checkbox d'affichage des réservations (future/toutes)
         showAllReservations = new CheckBox("Afficher toutes les réservations (y compris passées et avec commande)");
-        showAllReservations.addListener(checkbox -> loadData(controller));
+        showAllReservations.addListener(cb -> loadData(controller));
         panel.addComponent(showAllReservations);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
+        // Table de réservations avec synchronisation sélection/affichage
         reservationsTable = new Table<>("Table", "Service", "Date", "Pers.", "En ligne") {
             @Override
             public synchronized Result handleKeyStroke(KeyStroke keyStroke) {
                 if (keyStroke.getKeyType() == KeyType.Enter) {
                     int selectedIndex = getSelectedRow();
-                    if (selectedIndex < 0) return Result.UNHANDLED;
+                    // --- SYNCHRONISATION avec affichage filtré ---
+                    if (selectedIndex < 0 || displayedReservations == null
+                            || selectedIndex >= displayedReservations.size()) return Result.UNHANDLED;
+                    Reservation selected = displayedReservations.get(selectedIndex);
 
-                    List<Reservation> reservations = controller.getClientReservations();
-                    if (reservations == null || selectedIndex >= reservations.size()) return Result.UNHANDLED;
-
-                    Reservation selected = reservations.get(selectedIndex);
                     LocalDate today = Global.getTime().toLocalDate();
                     User.Role userRole = controller.getCurrentUserRole();
 
+                    // Édition ou non selon la date/rôle
                     if (!selected.getReservationDate().isBefore(today)) {
                         controller.getReservationView();
                     } else {
-                        if (userRole == User.Role.Boss) { // adapte à ton enum exact
+                        if (userRole == User.Role.Boss) {
                             controller.navigateToEditOrder(selected.getId());
                         } else {
                             MessageDialog.showMessageDialog(
@@ -120,6 +123,7 @@ public class DisplayOrderView extends BasicWindow {
         // Donne le focus à la CheckBox par défaut
         showAllReservations.takeFocus();
 
+        // Bouton "Nouvelle réservation"
         Button btnCreer = new Button("Nouvelle réservation", controller::getReservationView);
         Panel boutonPanel = new Panel(new LinearLayout(Direction.HORIZONTAL));
         boutonPanel.addComponent(btnCreer);
@@ -127,34 +131,31 @@ public class DisplayOrderView extends BasicWindow {
         panel.addComponent(boutonPanel);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-
         // --- Section COMMANDES ---
         panel.addComponent(new Label("COMMANDES")
                 .setForegroundColor(TextColor.ANSI.BLUE)
                 .addStyle(SGR.UNDERLINE));
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-
         showAllOrders = new CheckBox("Afficher aussi les commandes terminées (payées)");
-        showAllOrders.addListener(checkbox -> loadData(controller));
+        showAllOrders.addListener(cb -> loadData(controller));
         panel.addComponent(showAllOrders);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
 
-
+        // Table des commandes, synchronisée avec la liste affichée
         commandesTable = new Table<>("Date", "Table", "Service", "Pers.", "Type", "En ligne", "Montant", "Paiement") {
             @Override
             public synchronized Result handleKeyStroke(KeyStroke keyStroke) {
                 if (keyStroke.getKeyType() == KeyType.Enter) {
                     int selectedIndex = getSelectedRow();
-                    if (selectedIndex < 0) return Result.UNHANDLED;
-                    List<Order> orders = controller.getClientOrders();
-                    if (orders == null || selectedIndex >= orders.size()) return Result.UNHANDLED;
-                    Order selected = orders.get(selectedIndex);
+                    // --- SYNCHRONISATION avec affichage filtré ---
+                    if (selectedIndex < 0 || displayedOrders == null
+                            || selectedIndex >= displayedOrders.size()) return Result.UNHANDLED;
+                    Order selected = displayedOrders.get(selectedIndex);
 
-                    // ----- Construction du détail -----
+                    // Affiche le détail complet de la commande sélectionnée
                     StringBuilder details = new StringBuilder();
                     details.append("Détails de la commande:\n\n");
-
                     details.append("Client: ")
                             .append(selected.getClient().getFirstName())
                             .append(" ")
@@ -169,7 +170,6 @@ public class DisplayOrderView extends BasicWindow {
                     details.append("En ligne: ").append(selected.getOnline() ? "Oui" : "Non").append("\n");
                     details.append("\nArticles:\n");
                     double sousTotal = 0.0;
-
                     for (OrderItem item : selected.getOrderItems()) {
                         Product p = item.getProduct();
                         double totalItem = item.getQuantity() * item.getPrice();
@@ -178,7 +178,6 @@ public class DisplayOrderView extends BasicWindow {
                                 .append(" x").append(item.getQuantity())
                                 .append(" = ").append(String.format("%.2f", totalItem)).append(" €\n");
                     }
-
                     details.append("\nSous-total: ").append(String.format("%.2f", sousTotal)).append(" €\n");
                     double remise = selected.getDiscount() != null ? selected.getDiscount() : 0.0;
                     if (remise > 0)
@@ -203,40 +202,45 @@ public class DisplayOrderView extends BasicWindow {
         commandesTable.setPreferredSize(new TerminalSize(90, 12));
         panel.addComponent(commandesTable);
 
-
-        // --- Ajout du panneau principal ---
+        // --- Ajout panel principal ---
         background.addComponent(panel, BorderLayout.Location.CENTER);
         setComponent(background);
         this.setHints(java.util.Collections.singletonList(Window.Hint.CENTERED));
 
-        // Chargement des données (depuis controller)
+        // Chargement initial des données
         loadData(controller);
 
-        // Option : bouton retour
+        // Bas de page : bouton 'Retour'
         Panel footer = new Panel(new LinearLayout(Direction.HORIZONTAL))
                 .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
         new Button("Retour", controller::backToHome).addTo(footer);
-        panel.addComponent(new EmptySpace(new TerminalSize(0,1)));
+        panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));
         panel.addComponent(footer);
     }
 
     private String getTitleWithUser() {
-        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - " + Security.getLoggedUser().getLastName() + " - " + Security.getLoggedUser().getRole() + "//" + " " + "date : " + Global.getFormattedTime();
+        return "Restaurant :" + Security.getLoggedUser().getFirstName() + " - "
+                + Security.getLoggedUser().getLastName() + " - "
+                + Security.getLoggedUser().getRole() + "// date : "
+                + Global.getFormattedTime();
     }
 
+    // charge l'affichage synchronisé (table ↔ liste filtrée)
     private void loadData(DisplayOrderController controller) {
-        // Nettoyage
         reservationsTable.getTableModel().clear();
         commandesTable.getTableModel().clear();
 
+        // ---- AFFICHAGE synchrone réservations ----
         List<Reservation> reservations = controller.getClientReservations();
         if (reservations == null) reservations = Collections.emptyList();
         LocalDate aujourdhui = Global.getTime().toLocalDate();
         boolean afficherToutes = showAllReservations.isChecked();
 
+        // Garde la vraie liste filtrée pour l'affichage et la sélection
+        displayedReservations = new ArrayList<>();
         for (Reservation r : reservations) {
-            // Filtre : on n'affiche que les réservations à venir SAUF si afficherToutes = true
             if (afficherToutes || !r.getReservationDate().isBefore(aujourdhui)) {
+                displayedReservations.add(r);
                 String enLigne = r.getOnline() ? "oui" : "non";
                 String serviceNom = (r.getService() != null && r.getService().getName() != null)
                         ? r.getService().getName()
@@ -254,14 +258,15 @@ public class DisplayOrderView extends BasicWindow {
             }
         }
 
-
-
+        // ---- AFFICHAGE synchrone commandes ----
         List<Order> orders = controller.getClientOrders();
         if (orders == null) orders = Collections.emptyList();
         boolean afficherToutesCommandes = showAllOrders.isChecked();
+
+        displayedOrders = new ArrayList<>();
         for (Order o : orders) {
-            // Filtre selon statut paiement : afficher tout ou seulement non payées
             if (afficherToutesCommandes || o.getPaymentMethod() == null) {
+                displayedOrders.add(o);
                 String tableAffichage = (o.getTable() != null && o.getTable().getCapacity() != 0)
                         ? "table " + o.getTableId() + " (" + o.getTable().getCapacity() + " pers.)"
                         : (o.getTableId() != null ? "table " + o.getTableId() : "-");
@@ -280,6 +285,5 @@ public class DisplayOrderView extends BasicWindow {
                 );
             }
         }
-
     }
 }

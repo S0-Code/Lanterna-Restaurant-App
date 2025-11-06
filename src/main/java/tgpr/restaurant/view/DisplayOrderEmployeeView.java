@@ -6,6 +6,9 @@ import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
 import com.googlecode.lanterna.gui2.dialogs.MessageDialogButton;
+import com.googlecode.lanterna.gui2.menu.Menu;
+import com.googlecode.lanterna.gui2.menu.MenuBar;
+import com.googlecode.lanterna.gui2.menu.MenuItem;
 import com.googlecode.lanterna.gui2.table.Table;
 import com.googlecode.lanterna.input.KeyStroke;
 import com.googlecode.lanterna.input.KeyType;
@@ -24,6 +27,8 @@ public class DisplayOrderEmployeeView extends BasicWindow {
     private final TextBox filterClientBox;
     private final CheckBox showAllReservations;
     private final CheckBox showAllOrders;
+    private final Menu menuFile;
+    private final Menu menuNavigate;
 
     public DisplayOrderEmployeeView(DisplayOrderEmployeeController controller) {
         // Fond et layout général
@@ -34,6 +39,30 @@ public class DisplayOrderEmployeeView extends BasicWindow {
         panel.setPreferredSize(new TerminalSize(90, 28));
         panel.withBorder(Borders.singleLine("RestaurantApp"));
         setTitle(getTitleWithUser());
+
+
+
+// Menu "Utilisateur"
+        MenuBar menuBar = new MenuBar().addTo(panel);
+        menuFile = new Menu("Utilisateur");
+        menuBar.add(menuFile);
+        com.googlecode.lanterna.gui2.menu.MenuItem menuLogout = new com.googlecode.lanterna.gui2.menu.MenuItem("Logout", controller::logout);
+        menuFile.add(menuLogout);
+        com.googlecode.lanterna.gui2.menu.MenuItem menuExit = new com.googlecode.lanterna.gui2.menu.MenuItem("Exit", controller::exit);
+        menuFile.add(menuExit);
+
+
+// Menu "Navigation"
+        menuNavigate = new Menu("Navigation");
+        menuBar.add(menuNavigate);
+        com.googlecode.lanterna.gui2.menu.MenuItem reserverTable = new com.googlecode.lanterna.gui2.menu.MenuItem("Reserver une table", controller::getReservationView);
+        menuNavigate.add(reserverTable);
+        com.googlecode.lanterna.gui2.menu.MenuItem voirLaCarte = new com.googlecode.lanterna.gui2.menu.MenuItem("Voir la carte", controller::getMenuView);
+        menuNavigate.add(voirLaCarte);
+        com.googlecode.lanterna.gui2.menu.MenuItem voirLePanier = new com.googlecode.lanterna.gui2.menu.MenuItem("Voir le panier", controller::getPanierView);
+        menuNavigate.add(voirLePanier);
+        com.googlecode.lanterna.gui2.menu.MenuItem voirLesTables = new MenuItem("Voir les tables", controller::getTableView);
+        menuNavigate.add(voirLesTables);
 
         // Champ filtre client
         panel.addComponent(new Label("Filtrer par nom de client:"));
