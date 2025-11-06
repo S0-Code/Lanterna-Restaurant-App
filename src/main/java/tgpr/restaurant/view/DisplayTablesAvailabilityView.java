@@ -1,9 +1,6 @@
 package tgpr.restaurant.view;
 
-import com.googlecode.lanterna.gui2.ColumnSpec;
-import com.googlecode.lanterna.gui2.GridLayout;
-import com.googlecode.lanterna.gui2.ObjectTable;
-import com.googlecode.lanterna.gui2.Panel;
+import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.DisplayTablesAvailabilityController;
 import tgpr.restaurant.model.Table;
@@ -32,8 +29,12 @@ public class DisplayTablesAvailabilityView extends DialogWindow {
                 );
         tablesTable.addTo(panel);
 
-        var tables = Table.getAll();
+        var tables = controller.getAvailableTables();
         tablesTable.add(tables);
+        new EmptySpace().addTo(panel);
+        Button close = new Button("Fermer", controller::close);
+        close.centerCenter().addTo(panel);
+
 
         return panel;
     }
