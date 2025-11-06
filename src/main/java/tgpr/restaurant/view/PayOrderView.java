@@ -3,6 +3,7 @@ package tgpr.restaurant.view;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
+import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.framework.*;
 import tgpr.restaurant.controller.PayOrderController;
 import tgpr.restaurant.model.Order;
@@ -11,13 +12,13 @@ import tgpr.restaurant.model.OrderItem;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class PayOrderView extends BasicWindow {
+public class PayOrderView extends DialogWindow {
 
     private final PayOrderController controller;
 
     public PayOrderView(PayOrderController controller) {
+        super("Enregistrer le paiement");
         this.controller = controller;
-        setTitle("Enregistrer le paiement");
         setHints(java.util.List.of(Window.Hint.CENTERED));
 
         // === Conteneur principal ===
@@ -98,7 +99,7 @@ public class PayOrderView extends BasicWindow {
             }
             controller.confirmPayment(cbPayment.getSelectedItem());
             showPopup("Succès", "Commande enregistrée avec succès !");
-            this.close();
+            controller.getDisplayOrderView();
         }));
 
         buttons.addComponent(new Button("Annuler", this::close));

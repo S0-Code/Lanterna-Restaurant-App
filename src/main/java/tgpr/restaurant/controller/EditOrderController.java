@@ -202,16 +202,28 @@ public class EditOrderController extends Controller<EditOrderView> {
         return new EditOrderView(this);
     }
 
-    public void cancelOrder() {
+    public void deleteOrder() {
 
-        // Vérifie les droits
         var user = Security.getLoggedUser();
-        if (user == null || user.getRole() != User.Role.Boss) {
-            showError("Accès refusé", "Seul le patron peut supprimer une commande.");
+        if (user == null) {
+            showError("Erreur", "Aucun utilisateur connecté.");
             return;
         }
 
-        // Si tout est bon, demande à la vue d’afficher la confirmation
+        boolean isPaid = (currentOrder.getPaymentMethod() != null);
+
+        // Vérification des droits
+        if (user.getRole() == User.Role.Client) {
+            showError("Accès refusé", "Un client ne peut pas supprimer une commande.");
+            return;
+        }
+
+        if (user.getRole() == User.Role.Employee && !isPaid) {
+            showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
+            return;
+        }
+
+        // Ici → Employé (commande payée) ou Patron → OK
         getView().showCancelConfirmation(currentOrder);
     }
 
