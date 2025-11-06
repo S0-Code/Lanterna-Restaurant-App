@@ -58,6 +58,11 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
         navigateTo(new HomeController());
     }
 
+    // Navigation vers la vue d'inscription
+    public void getRegisterView() {
+        navigateTo(new RegisterController());
+    }
+
     /** Déconnexion et retour accueil */
     public void logout() {
         Security.logout();

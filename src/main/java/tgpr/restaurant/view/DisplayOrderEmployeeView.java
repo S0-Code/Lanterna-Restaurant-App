@@ -55,8 +55,8 @@ public class DisplayOrderEmployeeView extends BasicWindow {
         menuNavigate = new Menu("Navigation");
         menuBar.add(menuNavigate);
         menuNavigate.add(new MenuItem("Reserver une table", controller::getReservationView));
-        menuNavigate.add(new MenuItem("Voir la carte", controller::getMenuView));
-        menuNavigate.add(new MenuItem("Voir le panier", controller::getPanierView));
+        menuNavigate.add(new MenuItem("Enregistrer une commande", controller::getCreateOrderView));
+        menuNavigate.add(new MenuItem("Enregistrer un client", controller::getRegisterView));
         menuNavigate.add(new MenuItem("Voir les tables", controller::getTableView));
 
         // Champ de filtre
