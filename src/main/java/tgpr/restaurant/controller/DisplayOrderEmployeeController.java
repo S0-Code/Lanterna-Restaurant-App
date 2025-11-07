@@ -63,6 +63,11 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
         navigateTo(new RegisterController());
     }
 
+    // Navigation vers la vue des disponibilités des tables
+    public void getTableAvailability() {
+        navigateTo(new DisplayTablesAvailabilityController());
+    }
+
     /** Déconnexion et retour accueil */
     public void logout() {
         Security.logout();

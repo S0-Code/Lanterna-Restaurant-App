@@ -57,7 +57,7 @@ public class DisplayOrderEmployeeView extends BasicWindow {
         menuNavigate.add(new MenuItem("Reserver une table", controller::getReservationView));
         menuNavigate.add(new MenuItem("Enregistrer une commande", controller::getCreateOrderView));
         menuNavigate.add(new MenuItem("Enregistrer un client", controller::getRegisterView));
-        menuNavigate.add(new MenuItem("Voir les tables", controller::getTableView));
+        menuNavigate.add(new MenuItem("Voir les tables", controller::getTableAvailability));
 
         // Champ de filtre
         panel.addComponent(new Label("Filtrer par nom de client:"));
@@ -214,8 +214,7 @@ public class DisplayOrderEmployeeView extends BasicWindow {
 
         // --- Bas de page : bouton nouvelle commande ---
         Button btnNouvelleCommande = new Button("Nouvelle commande", controller::getCreateOrderView);
-        Panel footer = new Panel(new LinearLayout(Direction.HORIZONTAL))
-                .setLayoutData(LinearLayout.createLayoutData(LinearLayout.Alignment.Center));
+        Panel footer = new Panel(new LinearLayout(Direction.HORIZONTAL));
         footer.addComponent(btnNouvelleCommande);
         panel.addComponent(new EmptySpace(new TerminalSize(0,1)));
         panel.addComponent(footer);
