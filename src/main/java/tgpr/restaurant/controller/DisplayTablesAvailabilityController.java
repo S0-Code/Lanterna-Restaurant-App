@@ -19,15 +19,22 @@ public class DisplayTablesAvailabilityController extends Controller<DisplayTable
     public List<Table> getAvailableTables(){
         List<Table> availableTables = new ArrayList<>();
         int service = getServiceIdFunctionGlobalTime();
+        System.out.println("service id = " + service);
+        System.out.println("global time = " + Global.getTime());
+
         if (service == -1)
             return availableTables;
         List<Table> allTables = Table.getAll();
 
         for (Table table : allTables){
-            if (isTableAvailable(table.getId(), Service.getByKey(service).getName(), Global.getTime().toLocalDate())){
+            boolean dispo = isTableAvailable(table.getId(), Service.getByKey(service).getName(), Global.getTime().toLocalDate());
+            System.out.println("Debug table " + table.getId() + " dispo = " + dispo);
+
+            if (dispo){
                 availableTables.add(table);
             }
         }
+        System.out.println("DEBUG nb tables dispo calculé = " + availableTables.size());
 
         return availableTables;
     }
@@ -38,5 +45,13 @@ public class DisplayTablesAvailabilityController extends Controller<DisplayTable
     @Override
     public DisplayTablesAvailabilityView getView() {
         return view;
+    }
+
+    public int getOrderCountForTable(int id) {
+        return Table.getByKey(id).getOrders().size();
+    }
+
+    public int getReservationCount(int id) {
+        return Table.getByKey(id).getReservations().size();
     }
 }
