@@ -17,6 +17,7 @@ import com.googlecode.lanterna.gui2.menu.MenuItem;
 
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -26,6 +27,7 @@ public class DisplayOrderView extends BasicWindow {
     private final Panel panel;
     private final Table<String> reservationsTable;
     private final Table<String> commandesTable;
+    private final List<Integer> displayedReservationIndexes = new ArrayList<>();
     private final Menu menuFile;
     private final Menu menuNavigate;
     private CheckBox showAllReservations;
@@ -88,7 +90,9 @@ public class DisplayOrderView extends BasicWindow {
                     List<Reservation> reservations = controller.getClientReservations();
                     if (reservations == null || selectedIndex >= reservations.size()) return Result.UNHANDLED;
 
-                    Reservation selected = reservations.get(selectedIndex);
+                    System.out.println(selectedIndex);
+                    System.out.println(displayedReservationIndexes);
+                    Reservation selected = Reservation.getByKey(displayedReservationIndexes.get(selectedIndex));
                     LocalDate today = Global.getTime().toLocalDate();
                     User.Role userRole = controller.getCurrentUserRole();
 
@@ -228,6 +232,7 @@ public class DisplayOrderView extends BasicWindow {
         // Nettoyage
         reservationsTable.getTableModel().clear();
         commandesTable.getTableModel().clear();
+        displayedReservationIndexes.clear();
 
         List<Reservation> reservations = controller.getClientReservations();
         if (reservations == null) reservations = Collections.emptyList();
@@ -251,6 +256,7 @@ public class DisplayOrderView extends BasicWindow {
                         String.valueOf(r.getNumberOfPeople()),
                         enLigne
                 );
+                displayedReservationIndexes.add(r.getId());
             }
         }
 

@@ -46,13 +46,23 @@ public class ReservationController extends Controller<ReservationView> {
         return c.getLastName() + ", " + c.getFirstName();
     }
 
-    public void addReservation(int numberOfPeople, int clientId, int tableId, int time, Integer employeeId, LocalDate date) {
+    public void addReservation(Reservation r, int numberOfPeople, int clientId, int tableId, int time, Integer employeeId, LocalDate date) {
         String dayOfWeek = date.getDayOfWeek().toString();
         String moment = (time == 1) ? "soir" : "midi";
         int serviceId = Service.getIdByDate(moment, dayOfWeek);
         boolean online = (employeeId == null);
-        Reservation newReservation = new Reservation(numberOfPeople, clientId, tableId, serviceId, employeeId, online, date);
-        Reservation.setPendingReservation(newReservation);
+        if (r == null) {
+            r = new Reservation(numberOfPeople, clientId, tableId, serviceId, employeeId, online, date);
+        } else {
+            r.setNumberOfPeople(numberOfPeople);
+            r.setClientId(clientId);
+            r.setTableId(tableId);
+            r.setServiceId(serviceId);
+            r.setEmployeeId(employeeId);
+            r.setOnline(online);
+            r.setReservationDate(date);
+        }
+        Reservation.setPendingReservation(r);
     }
 
     public void saveReservation() {

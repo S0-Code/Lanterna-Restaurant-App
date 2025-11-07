@@ -269,6 +269,8 @@ public class ReservationView extends DialogWindow {
     private void onConfirmReservation() {
         if (state.selectedTableIndex < 0 || state.selectedServiceIndex < 0 || state.selectedDate == null) return;
 
+        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation() ;
+
         Table selectedTable = state.tables.get(state.selectedTableIndex);
         int nbPersonnes = state.nbPersonnes;
 
@@ -280,6 +282,7 @@ public class ReservationView extends DialogWindow {
         Integer employeeId = connectedAsEmployeeOrBoss ? state.loggedUser.getId() : null;
 
         controller.addReservation(
+                r,
                 nbPersonnes,
                 userId,
                 selectedTable.getId(),
