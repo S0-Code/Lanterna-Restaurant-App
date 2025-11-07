@@ -22,6 +22,11 @@ public class ReservationView extends DialogWindow {
 
     private final ReservationController controller;
 
+    private static boolean openFromEdit = false;
+    public static void openFromEditTrue(){openFromEdit = true;}
+    public static void openFromEditFalse(){openFromEdit = false;}
+
+
     // UI Components
     private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
@@ -102,7 +107,11 @@ public class ReservationView extends DialogWindow {
 
         // --- Footer ---
         panel.addComponent(new EmptySpace());
-        panel.addComponent(createFooterPanel());
+        if (openFromEdit == true) {
+            panel.addComponent(createEditReservationFooterPanel());
+        } else {
+            panel.addComponent(createNewReservationFooterPanel());
+        }
 
         return panel;
     }
@@ -170,12 +179,23 @@ public class ReservationView extends DialogWindow {
         return container;
     }
 
-    private Panel createFooterPanel() {
+    private Panel createNewReservationFooterPanel() {
         var footPanel = new Panel(new GridLayout(2));
         var btnAbort = new Button("Annuler", controller::exit);
         var btnConfirm = new Button("Confirmer ma réservation", this::onConfirmReservation);
         footPanel.addComponent(btnAbort);
         footPanel.addComponent(btnConfirm);
+        return footPanel;
+    }
+
+    private Panel createEditReservationFooterPanel() {
+        var footPanel = new Panel(new GridLayout(3));
+        var btnAbort = new Button("Annuler", controller::exit);
+        var btnConfirm = new Button("Modifier ma réservation", this::onConfirmReservation);
+        var btnDelete = new Button("Supprimer ma réservation");
+        footPanel.addComponent(btnAbort);
+        footPanel.addComponent(btnConfirm);
+        footPanel.addComponent(btnDelete);
         return footPanel;
     }
 

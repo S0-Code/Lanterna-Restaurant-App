@@ -96,4 +96,14 @@ public class ReservationController extends Controller<ReservationView> {
     public void navigateToHome() {
         navigateTo(new HomeController());
     }
+
+    public static void goToNewReservationView() {
+        ReservationView.openFromEditFalse();
+        navigateTo(new ReservationController());
+    }
+
+    public static void goToEditReservationView() {
+        ReservationView.openFromEditTrue();
+        navigateTo(new ReservationController());
+    }
 }
