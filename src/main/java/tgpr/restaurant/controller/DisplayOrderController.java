@@ -28,6 +28,12 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         navigateTo(new ReservationController());
     }
 
+    public void EditResevation(Reservation r){
+        Reservation.setPendingReservation(r);
+        getView().close();
+        navigateTo(new ReservationController());
+    }
+
     // Navigation vers la vue du menu
     public void getMenuView() {
         navigateTo(new DisplayMenuController());

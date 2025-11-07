@@ -73,7 +73,6 @@ public class Service extends Model {
         );
 
         if (s == null) {
-            System.out.println("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
             return 0;
         }
         return s.getId();

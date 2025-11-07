@@ -93,10 +93,10 @@ public class DisplayOrderView extends BasicWindow {
                     User.Role userRole = controller.getCurrentUserRole();
 
                     if (!selected.getReservationDate().isBefore(today)) {
-                        controller.getReservationView();
+                        controller.EditResevation(selected);
                     } else {
                         if (userRole == User.Role.Boss) { // adapte à ton enum exact
-                            controller.navigateToEditOrder(selected.getId());
+                            controller.EditResevation(selected);
                         } else {
                             MessageDialog.showMessageDialog(
                                     DisplayOrderView.this.getTextGUI(),

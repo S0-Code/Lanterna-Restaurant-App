@@ -58,6 +58,7 @@ public class ReservationController extends Controller<ReservationView> {
     public void saveReservation() {
         Reservation.getPendingReservation().save();
         Reservation.setPendingReservationNull();
+        getView().close();
         navigateToHome();
     }
 
