@@ -3,16 +3,16 @@ package tgpr.restaurant.controller;
 import tgpr.framework.Controller;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.Reservation;
-import tgpr.restaurant.model.User;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.view.DisplayOrderBossView;
-import tgpr.restaurant.view.ReservationView;
 import tgpr.restaurant.controller.DisplayMenuController;
 import tgpr.restaurant.controller.DisplayCartController;
-
-import java.util.Collections;
+import tgpr.restaurant.controller.EditOrderController;
 import java.util.List;
 
+/**
+ * Contrôleur pour les boss - permet SUPPRESSION des réservations passées.
+ */
 public class DisplayOrderBossController extends Controller<DisplayOrderBossView> {
     private final DisplayOrderBossView view;
 
@@ -25,55 +25,47 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         return view;
     }
 
-    // Navigation vers la vue de réservation de table
-    public void getReservationView() {
-        navigateTo(new ReservationController());
-    }
-
-    // Navigation vers la vue du menu
-    public void getMenuView() {
-        navigateTo(new DisplayMenuController());
-    }
-
-    // Navigation vers la vue du panier
-    public void getCreateOrderView() {
-        navigateTo(new CreateOrderController());
-    }
-
-    // Navigation vers la vue des tables
-    public void getTableView() {
-        navigateTo(new DisplayCartController());
-    }
-
-    // Retour accueil
-    public void backToHome() {
-        navigateTo(new HomeController());
-    }
-
-    public void logout(){
-        Security.logout();
-        navigateTo(new  HomeController());
-    }
-
-    public void exit(){
-        navigateTo(new  HomeController());
-    }
-
-    /**
-     * Cherche les réservations pour un client (nom ou prénom contenant clientName).
-     * showAll = afficher tout (passé et présent)
+    /*
+     * Permet d’éditer une réservation en la définissant comme pendante
      */
+    public void editReservation(Reservation r) {
+        Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
+        getView().close();                      // ferme la vue courante
+        ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
+    }
+
+    // Navigation
+    public void getReservationView() { ReservationController.goToNewReservationView(); }
+    public void getMenuView() { navigateTo(new DisplayMenuController()); }
+    public void getCreateOrderView() { navigateTo(new CreateOrderController()); }
+    public void getTableView() { navigateTo(new DisplayCartController()); }
+    public void getPanierView() { navigateTo(new DisplayCartController()); }
+    public void backToHome() { navigateTo(new HomeController()); }
+    public void getRegisterView() { navigateTo(new RegisterController()); }
+    public void getTableAvailability() { navigateTo(new DisplayTablesAvailabilityController()); }
+    public void logout() { Security.logout(); navigateTo(new HomeController()); }
+    public void exit() { navigateTo(new HomeController()); }
+
+    /** Aller à la modification commande */
+    public void navigateToEditOrder(int orderId) {
+        navigateTo(new EditOrderController(orderId));
+    }
+
+    // ---------- RECHERCHE ----------
+
     public List<Reservation> getReservationsForClient(String clientName, boolean showAll) {
-        // À remplacer par une méthode statique qui interroge par LIKE/contains sur nom OU prénom
         return Reservation.findByClientNameLike(clientName == null ? "" : clientName, showAll);
     }
 
-    /**
-     * Cherche les commandes pour un client (nom ou prénom contenant clientName).
-     * showAll = afficher commandes payées et non payées
-     */
     public List<Order> getOrdersForClient(String clientName, boolean showAll) {
-        // À remplacer par une méthode statique qui interroge par LIKE/contains sur nom OU prénom
         return Order.findByClientNameLike(clientName == null ? "" : clientName, showAll);
+    }
+
+    // ===============================
+
+    /** Permet au boss de supprimer une réservation, passée ou non. */
+    public void deleteReservation(int reservationId) {
+        Reservation res = Reservation.getByKey(reservationId);
+        if(res != null) res.delete();
     }
 }
