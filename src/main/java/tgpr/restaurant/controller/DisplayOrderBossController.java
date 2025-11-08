@@ -31,11 +31,12 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
     public void editReservation(Reservation r) {
         Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
         getView().close();                      // ferme la vue courante
-        navigateTo(new ReservationController()); // ouvre la vue réservation chargée avec la réservation pendante
+        ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
 
+
     // Navigation
-    public void getReservationView() { navigateTo(new ReservationController()); }
+    public void getReservationView() { ReservationController.goToNewReservationView(); }
     public void getMenuView() { navigateTo(new DisplayMenuController()); }
     public void getCreateOrderView() { navigateTo(new CreateOrderController()); }
     public void getTableView() { navigateTo(new DisplayCartController()); }
