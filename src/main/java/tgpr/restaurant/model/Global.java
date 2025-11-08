@@ -37,4 +37,29 @@ public class Global {
         return getTime().format(formatter) + (isTimeSimulated() ? " (Simulée)" : " (Réelle)");
     }
 
+    //--- Gestion des services---
+
+    public static String getCurrentServiceStatusText() {
+        var now = getTime();
+        var time = now.toLocalTime();
+        var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().name());
+
+        var active = Service.getAll().stream().filter(s ->
+                s.getWeekDay() == today &&
+                        !time.isBefore(s.getStartTime()) &&
+                        !time.isAfter(s.getEndTime())
+        ).findFirst();
+
+        if (active.isPresent()) {
+            return "Ouvert (service : " + active.get().getName() + ")";
+        }
+
+        return "Fermé (" + getFormattedTime() + ")";
+    }
+    public static boolean isRestaurantOpenNow() {
+        return Service.getServiceIdFunctionGlobalTime() != -1;
+    }
+
+
+
 }
