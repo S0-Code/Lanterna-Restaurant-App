@@ -102,6 +102,26 @@ public class Service extends Model {
 
         return s.id;
     }
+    public static int getNextServiceIdFunctionGlobalTime(){
+
+        Service s = queryOne(Service.class,
+                "select * from services where start_time < :time and end_time > :time and week_day = :day ",
+                new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                        .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString()))
+        );
+
+        if(s == null){
+            s = queryOne(Service.class,
+                    "select * from services where start_time >= :time and week_day = :day ",
+                    new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                            .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString())));
+            if (s ==null)
+                return -1;
+        }
+
+
+        return s.id;
+    }
 
     public List<Reservation> getReservations() {
         return queryList(Reservation.class, "select * from reservations where service=:id",
