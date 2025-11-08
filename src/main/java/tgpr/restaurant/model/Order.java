@@ -316,4 +316,16 @@ public class Order extends Model {
 			new Params("id", id));
         Assert.isTrue(c == 1, "Something went wrong");
     }
+
+    public static List<Order> findByClientNameLike(String nameFragment, boolean showAll) {
+        if (nameFragment == null) nameFragment = "";
+        String sql = "SELECT * FROM orders o INNER JOIN users u ON o.client = u.id " +
+                "WHERE (LOWER(u.first_name) LIKE :name OR LOWER(u.last_name) LIKE :name)";
+        if (!showAll) {
+            sql += " AND (o.payment_method IS NULL)"; // ou adapte ce filtre selon ton besoin métier
+        }
+        sql += " ORDER BY o.order_date DESC";
+        return queryList(Order.class, sql, new Params("name", "%" + nameFragment.toLowerCase() + "%"));
+    }
+
 }

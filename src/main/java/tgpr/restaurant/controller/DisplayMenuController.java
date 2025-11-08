@@ -5,6 +5,7 @@ import tgpr.restaurant.model.Product;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.view.DisplayMenuView;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class DisplayMenuController extends Controller<DisplayMenuView> {
@@ -22,7 +23,13 @@ public class DisplayMenuController extends Controller<DisplayMenuView> {
     }
 
     public List<Product> getProducts() {
-        return Product.getAll();
+        List<Product> allProducts = Product.getAll();
+        List<Product> nonArchivedProducts = new ArrayList<>();
+        for (Product product : allProducts){
+            if (!product.getArchived())
+                nonArchivedProducts.add(product);
+        }
+        return nonArchivedProducts;
     }
 
     public void displayMenuItemDetails(Product product){

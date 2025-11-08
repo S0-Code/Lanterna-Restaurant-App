@@ -73,7 +73,6 @@ public class Service extends Model {
         );
 
         if (s == null) {
-            System.out.println("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
             return 0;
         }
         return s.getId();
@@ -98,6 +97,26 @@ public class Service extends Model {
 
         if(s == null){
             return -1;
+        }
+
+
+        return s.id;
+    }
+    public static int getNextServiceIdFunctionGlobalTime(){
+
+        Service s = queryOne(Service.class,
+                "select * from services where start_time < :time and end_time > :time and week_day = :day ",
+                new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                        .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString()))
+        );
+
+        if(s == null){
+            s = queryOne(Service.class,
+                    "select * from services where start_time >= :time and week_day = :day ",
+                    new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                            .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString())));
+            if (s ==null)
+                return -1;
         }
 
 

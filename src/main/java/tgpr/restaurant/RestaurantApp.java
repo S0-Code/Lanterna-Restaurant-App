@@ -4,6 +4,7 @@ import tgpr.framework.Controller;
 import tgpr.framework.Model;
 import tgpr.framework.Tools;
 
+import tgpr.restaurant.controller.DisplayTablesAvailabilityController;
 import tgpr.restaurant.controller.HomeController;
 
 import tgpr.restaurant.model.User;
@@ -33,6 +34,7 @@ public class RestaurantApp {
 
 
             Controller.navigateTo(new HomeController());
+
 
         }
     }
