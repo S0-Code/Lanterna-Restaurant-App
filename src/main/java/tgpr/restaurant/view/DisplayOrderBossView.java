@@ -153,12 +153,7 @@ public class DisplayOrderBossView extends BasicWindow {
                     if (choix == 0) {
                         controller.navigateToEditOrder(selected.getId());
                     } else if (choix == 1) {
-                        MessageDialog.showMessageDialog(
-                                DisplayOrderBossView.this.getTextGUI(),
-                                "Paiement",
-                                "Fonctionnalité à implémenter.",
-                                MessageDialogButton.OK
-                        );
+                        controller.navigateToPayOrder(selected.getId());
                     } else if (choix == 2) {
                         StringBuilder details = new StringBuilder();
                         details.append("Détails de la commande:\n\n")

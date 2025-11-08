@@ -170,12 +170,7 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                         controller.navigateToEditOrder(selected.getId());
                     } else if (choix == 1) {
                         // Enregistrer le paiement (à adapter selon ton workflow)
-                        MessageDialog.showMessageDialog(
-                                DisplayOrderEmployeeView.this.getTextGUI(),
-                                "Paiement",
-                                "Fonctionnalité à implémenter.",
-                                MessageDialogButton.OK
-                        );
+                        controller.navigateToPayOrder(selected.getId());
                     } else if (choix == 2) {
                         // Voir les détails
                         StringBuilder details = new StringBuilder();
