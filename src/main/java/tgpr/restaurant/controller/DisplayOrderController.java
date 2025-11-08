@@ -23,9 +23,20 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         return view;
     }
 
+
+    /*
+     * Permet d’éditer une réservation en la définissant comme pendante
+     */
+    public void editReservation(Reservation r) {
+        Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
+        getView().close();                      // ferme la vue courante
+        ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
+
+    }
+
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
+       ReservationController.goToNewReservationView();
     }
 
     // Navigation vers la vue du menu
@@ -83,11 +94,11 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
 
 
     public List<Reservation> getClientReservations() {
-            User currentUser = Security.getLoggedUser();
-            if (currentUser == null) return Collections.emptyList();
+        User currentUser = Security.getLoggedUser();
+        if (currentUser == null) return Collections.emptyList();
 
-            // On utilise la méthode déjà définie dans User
-            return currentUser.getClientReservations();
-        }
+        // On utilise la méthode déjà définie dans User
+        return currentUser.getClientReservations();
+    }
 
 }
