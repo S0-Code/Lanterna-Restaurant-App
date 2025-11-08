@@ -1,5 +1,6 @@
 package tgpr.restaurant.view;
 
+import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.DisplayMenuController;
@@ -30,7 +31,7 @@ public class DisplayMenuView extends BasicWindow {
     }
     private Panel createPanel() {
         var panel = Panel.gridPanel(1);
-
+        new Label("↑↓ pour naviguer, Entrée: menus→détails").addTo(panel);
         List<Product> products = controller.getProducts();
 
         new Label("=== MENUS ===").addTo(panel);
