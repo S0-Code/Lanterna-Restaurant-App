@@ -3,18 +3,19 @@ package tgpr.restaurant.view;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
+import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import com.googlecode.lanterna.gui2.table.Table;
 import tgpr.restaurant.controller.EditOrderController;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.Product;
 
-public class EditOrderView extends BasicWindow {
+public class EditOrderView extends DialogWindow {
 
     private final EditOrderController controller;
 
     public EditOrderView(EditOrderController controller) {
+        super("Modifier une commande");
         this.controller = controller;
-        setTitle("Modifier une commande");
 
         // --- Fond principal ---
         Panel background = new Panel(new BorderLayout());
@@ -152,22 +153,11 @@ public class EditOrderView extends BasicWindow {
             showConfirmation(lblTotal.getText());
         });
 
-        Button btnAnnuler = new Button("Annuler", () -> {
-            var user = tgpr.restaurant.model.Security.getLoggedUser();
-            if (user == null) {
-                showInfoPopup("Erreur", "Aucun utilisateur connecté !");
-                return;
-            }
-
-            if (user.getRole() != tgpr.restaurant.model.User.Role.Boss) {
-                showInfoPopup("Erreur", "Seul le boss peut annuler (supprimer) une commande.");
-            } else {
-                showInfoPopup("Information", "Fonction de suppression à venir.");
-            }
-        });
+        Button btnSupprimer = new Button("Supprimer", controller::deleteOrder);
         Button btnRetour = new Button("Retour", this::close);
+
         panelButtons.addComponent(btnModifier);
-        panelButtons.addComponent(btnAnnuler);
+        panelButtons.addComponent(btnSupprimer);
         panelButtons.addComponent(btnRetour);
         root.addComponent(panelButtons);
 
@@ -260,4 +250,70 @@ public class EditOrderView extends BasicWindow {
         popup.setHints(java.util.List.of(Window.Hint.CENTERED));
         this.getTextGUI().addWindowAndWait(popup);
     }
+
+    public void showError(String title, String message) {
+        BasicWindow popup = new BasicWindow(title);
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        panel.addComponent(new Label(message));
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(new Button("OK", popup::close));
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
+    public void showInfo(String title, String message) {
+        BasicWindow popup = new BasicWindow(title);
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+        panel.addComponent(new Label(message));
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(new Button("OK", () -> {
+            popup.close();
+            controller.getDisplayOrder();
+        }));
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
+    public void showCancelConfirmation(Order order) {
+        BasicWindow popup = new BasicWindow("Confirmation");
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        // Message principal
+        panel.addComponent(new Label("Voulez-vous vraiment annuler cette commande ?"));
+        panel.addComponent(new EmptySpace());
+
+        // Affiche quelques infos utiles sur la commande
+        panel.addComponent(new Label("Client : " + order.getClient().getLastName() + ", " + order.getClient().getFirstName()));
+        panel.addComponent(new Label("Date : " + order.getOrderDate()));
+        panel.addComponent(new Label("Service : " + order.getService().getName()));
+        panel.addComponent(new Label("Table : " + (order.getTable() != null ? order.getTable().getId() : "Aucune (à emporter)")));
+        panel.addComponent(new EmptySpace());
+
+        // Boutons Oui / Non
+        Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
+
+        buttons.addComponent(new Button("Oui", () -> {
+            try {
+                order.delete(); // suppression réelle dans la base
+                popup.close();
+                showPopup("Succès", "La commande a été supprimée avec succès !");
+            } catch (Exception e) {
+                popup.close();
+                showError("Erreur", "Impossible de supprimer la commande : " + e.getMessage());
+            }
+        }));
+
+        buttons.addComponent(new Button("Non", popup::close));
+
+        panel.addComponent(buttons);
+
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
+
 }

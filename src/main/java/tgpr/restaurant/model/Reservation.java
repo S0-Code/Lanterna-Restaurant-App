@@ -265,4 +265,32 @@ public class Reservation extends Model {
         List<Reservation> list = queryList(Reservation.class, sql, params);
         return list.isEmpty();
     }
+
+    public static List<Reservation> findByClientNameLike(String nameFragment, boolean showAll) {
+        if (nameFragment == null) nameFragment = "";
+        String sql = "SELECT * FROM reservations r INNER JOIN users u ON r.client = u.id " +
+                "WHERE (LOWER(u.first_name) LIKE :name OR LOWER(u.last_name) LIKE :name)";
+        if (!showAll) {
+            sql += " AND r.reservation_date >= :today";
+        }
+        sql += " ORDER BY r.reservation_date DESC";
+        Params params = new Params("name", "%" + nameFragment.toLowerCase() + "%");
+        if (!showAll) params.add("today", java.time.LocalDate.now());
+        return queryList(Reservation.class, sql, params);
+    }
+
+
+
+    private static Reservation pendingReservation;
+
+    public static Reservation getPendingReservation() {
+        return pendingReservation;
+    }
+
+    public static void setPendingReservation(Reservation r) {
+        pendingReservation = r;
+    }
+
+    public static void setPendingReservationNull(){pendingReservation = null;}
+
 }

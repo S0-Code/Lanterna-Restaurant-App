@@ -1,21 +1,12 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.framework.Model;
-import tgpr.restaurant.RestaurantApp;
-import tgpr.restaurant.model.Security;
-import tgpr.restaurant.model.User;
+
+import tgpr.framework.ViewManager;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.HomeView;
-//import tgpr.restaurant.view.LoginView;
-//import tgpr.restaurant.view.RegisterView;
-//import tgpr.restaurant.view.MenuView;
-//import tgpr.restaurant.view.CartView;
-//import tgpr.restaurant.view.TableBookingView;
 
 public class HomeController extends Controller<HomeView> {
-
-    // Pour tester, on suppose qu'on a l'utilisateur actuel
-    private User currentUser = null; // null si pas connecté
 
     @Override
     public HomeView getView() {
@@ -37,33 +28,52 @@ public class HomeController extends Controller<HomeView> {
         navigateTo(new ReservationController());
     }
 
-    // Navigation vers la vue de Faire une commande
+
     public void getCreateOrderView() {
+
         var currentUser = Security.getLoggedUser();
 
-        // 1) Pas connecté → message + redirection Login
         if (currentUser == null) {
+            navigateTo(new LoginController());
+            return;
+        }
+
+        if (currentUser.getRole() != User.Role.Employee && currentUser.getRole() != User.Role.Boss) {
+            showError("Vous n'avez pas les droits pour créer une commande.");
+            return;
+        }
+
+        // ✅ Check restaurant ouvert ici
+        if (!Global.isRestaurantOpenNow()) {
+            showError("Le restaurant est fermé à la date/heure actuelle : " + Global.getFormattedTime(), "Restaurant fermé");
+            return;
+        }
+
+        navigateTo(new CreateOrderController());
+    }
+
+
+
+    // Navigation vers la vue des commandes (adaptée au rôle)
+    public void getDisplayOrderView() {
+        if (!Security.isLogged()) {
             showInfo("Connexion requise");
             navigateTo(new LoginController());
             return;
         }
 
-        // 2) Rôle autorisé → ouvrir la création de commande
-        if (currentUser.getRole() == User.Role.Employee || currentUser.getRole() == User.Role.Boss) {
-            navigateTo(new CreateOrderController());
-            return;
-        }
-
-        // 3) Rôle non autorisé → message d’accès refusé (pas de GUI direct)
-        showError("Vous n’avez pas les droits pour créer une commande.");
-    }
-
-    // Navigation vers la vue des commandes
-    public void getDisplayOrderView() {
-        if(currentUser!=null)
-            navigateTo(new DisplayOrderController());
-        else{
-            navigateTo(new LoginController());
+        var currentUser = Security.getLoggedUser();
+        switch (currentUser.getRole()) {
+            case Boss:
+                navigateTo(new DisplayOrderBossController());
+                break;
+            case Employee:
+                navigateTo(new DisplayOrderEmployeeController());
+                break;
+            case Client:
+            default:
+                navigateTo(new DisplayOrderController());
+                break;
         }
     }
 
@@ -86,5 +96,4 @@ public class HomeController extends Controller<HomeView> {
     public void exit() {
         System.exit(0);
     }
-
 }

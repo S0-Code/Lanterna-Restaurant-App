@@ -32,4 +32,34 @@ public class Global {
     public static boolean isTimeSimulated() {
         return simulatedTime != null;
     }
+    public static String getFormattedTime() {
+        var formatter = java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy / HH:mm");
+        return getTime().format(formatter) + (isTimeSimulated() ? " (Simulée)" : " (Réelle)");
+    }
+
+    //--- Gestion des services---
+
+    public static String getCurrentServiceStatusText() {
+        var now = getTime();
+        var time = now.toLocalTime();
+        var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().name());
+
+        var active = Service.getAll().stream().filter(s ->
+                s.getWeekDay() == today &&
+                        !time.isBefore(s.getStartTime()) &&
+                        !time.isAfter(s.getEndTime())
+        ).findFirst();
+
+        if (active.isPresent()) {
+            return "Ouvert (service : " + active.get().getName() + ")";
+        }
+
+        return "Fermé (" + getFormattedTime() + ")";
+    }
+    public static boolean isRestaurantOpenNow() {
+        return Service.getServiceIdFunctionGlobalTime() != -1;
+    }
+
+
+
 }

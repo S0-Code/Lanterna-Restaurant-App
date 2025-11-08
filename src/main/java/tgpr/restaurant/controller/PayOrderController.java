@@ -28,4 +28,8 @@ public class PayOrderController extends Controller<PayOrderView> {
     public void goBack() {
         navigateTo(parent);
     }
+    public void getDisplayOrderView() {
+        navigateTo(new DisplayOrderController());
+    }
+
 }
