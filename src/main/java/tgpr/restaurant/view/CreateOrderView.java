@@ -300,7 +300,8 @@ public class CreateOrderView extends DialogWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.openPaymentView();
+            controller.createOrder(null); // paiement = null
+            controller.getDisplayOrder(); // afficher récap commande
             popup.close();
 
         }));
