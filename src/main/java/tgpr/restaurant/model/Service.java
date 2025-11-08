@@ -67,13 +67,14 @@ public class Service extends Model {
 
         // On recherche en comparant lower(name) et week_day exact (on normalise weekDay en lower case)
         Service s = queryOne(Service.class,
-                "select * from services where lower(name) = :time and week_day = :weekDay",
+                "select * from services where name =:time and week_day =:weekDay",
                 new Params().add("time", time == null ? null : time.toLowerCase())
                         .add("weekDay", weekDay == null ? null : weekDayFr.toLowerCase())
         );
 
         if (s == null) {
-            throw new RuntimeException("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
+            System.out.println("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
+            return 0;
         }
         return s.getId();
     }
