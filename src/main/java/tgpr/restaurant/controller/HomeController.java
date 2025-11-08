@@ -25,7 +25,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
+        ReservationController.goToNewReservationView();
     }
 
 
