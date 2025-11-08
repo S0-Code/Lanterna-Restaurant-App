@@ -4,13 +4,9 @@ import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
-import tgpr.framework.*;
 import tgpr.restaurant.controller.PayOrderController;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.OrderItem;
-
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 public class PayOrderView extends DialogWindow {
 
@@ -26,45 +22,43 @@ public class PayOrderView extends DialogWindow {
         root.setPreferredSize(new TerminalSize(70, 28));
         root.withBorder(Borders.singleLine("Informations de la commande"));
 
-        var orderCtrl = controller.getParent();
+        Order order = controller.getOrder();
 
-        // === Informations de la commande ===
-        String client = orderCtrl.getSelectedClient() != null
-                ? orderCtrl.formatClient(orderCtrl.getSelectedClient())
-                : "-";
-        String table = orderCtrl.getSelectedTable() != null
-                ? orderCtrl.formatTable(orderCtrl.getSelectedTable())
-                : "À emporter";
-        String type = orderCtrl.isTakeAway() ? "À emporter" : "Sur place";
-        LocalDateTime date = orderCtrl.formatDate();
+        // === Informations générales ===
+        root.addComponent(new Label("Client : " + order.getClient().getFirstName() + " " + order.getClient().getLastName()));
+        root.addComponent(new Label("Date : " + order.getOrderDate()));
+        root.addComponent(new Label("Service : " + order.getService().getName()));
 
-        root.addComponent(new Label("Client : " + client));
-        root.addComponent(new Label("Date : " + date));
-        root.addComponent(new Label("Table : " + table));
-        root.addComponent(new Label("Type : " + type));
+        String tableInfo = order.getTakeAway()
+                ? "À emporter"
+                : (order.getTable() != null ? "Table " + order.getTable().getId() : "-");
 
-        // === Séparation ===
+        root.addComponent(new Label("Type : " + (order.getTakeAway() ? "À emporter" : "Sur place")));
+        root.addComponent(new Label("Table : " + tableInfo));
+
+        if (!order.getTakeAway()) {
+            root.addComponent(new Label("Personnes : " + order.getEffectivePeopleCount()));
+        }
+
         root.addComponent(new EmptySpace());
 
         // === Articles ===
         root.addComponent(new Label("Articles :"));
-        for (OrderItem item : orderCtrl.getOrderItems()) {
-            var product = item.getProduct();
+        for (OrderItem item : order.getOrderItems()) {
             root.addComponent(new Label(String.format(
                     "- %s x%d = %.2f €",
-                    product.getName(),
+                    item.getProduct().getName(),
                     item.getQuantity(),
                     item.getPrice() * item.getQuantity()
             )));
         }
 
-        // === Séparation ===
         root.addComponent(new EmptySpace());
 
         // === Totaux ===
-        double subtotal = orderCtrl.getSubtotal();
-        double reduction = orderCtrl.getReduction();
-        double total = orderCtrl.getTotal();
+        double subtotal = controller.getSubtotal();
+        double reduction = controller.getReduction();
+        double total = controller.getTotal();
 
         root.addComponent(new Label(String.format("Sous-total : %.2f €", subtotal)));
 
@@ -76,7 +70,6 @@ public class PayOrderView extends DialogWindow {
         lblTotal.setForegroundColor(TextColor.ANSI.GREEN);
         root.addComponent(lblTotal);
 
-        // === Grand espace avant paiement ===
         root.addComponent(new EmptySpace());
         root.addComponent(new EmptySpace());
 
@@ -87,7 +80,6 @@ public class PayOrderView extends DialogWindow {
         root.addComponent(new Label("Méthode :"));
         root.addComponent(cbPayment);
 
-        // === Séparation ===
         root.addComponent(new EmptySpace());
 
         // === Boutons ===
@@ -97,13 +89,13 @@ public class PayOrderView extends DialogWindow {
                 showPopup("Erreur", "Veuillez sélectionner une méthode de paiement.");
                 return;
             }
+
             controller.confirmPayment(cbPayment.getSelectedItem());
             showPopup("Succès", "Commande enregistrée avec succès !");
-            controller.getDisplayOrderView();
+            controller.goBack();
         }));
 
         buttons.addComponent(new Button("Annuler", this::close));
-
         root.addComponent(buttons);
 
         setComponent(root);

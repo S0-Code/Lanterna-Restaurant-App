@@ -69,8 +69,15 @@ public class ReservationController extends Controller<ReservationView> {
         Reservation.getPendingReservation().save();
         Reservation.setPendingReservationNull();
         getView().close();
-        navigateToHome();
     }
+
+    public void deleteReservation() {
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer votre réservation ?", "Supprimer votre réservation")) {
+            Reservation.getPendingReservation().delete();
+        }
+        getView().close();
+    }
+
 
     // --- navigation shortcuts ---
     public void login() {
@@ -86,7 +93,6 @@ public class ReservationController extends Controller<ReservationView> {
 
     public void exit() {
         view.close();
-        navigateToHome();
     }
 
     public void navigateToLogin() {
