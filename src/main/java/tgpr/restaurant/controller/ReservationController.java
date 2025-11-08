@@ -68,7 +68,7 @@ public class ReservationController extends Controller<ReservationView> {
     public void saveReservation() {
         Reservation.getPendingReservation().save();
         Reservation.setPendingReservationNull();
-        navigateTo(new DisplayOrderController());
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void deleteReservation() {
@@ -76,7 +76,7 @@ public class ReservationController extends Controller<ReservationView> {
             Reservation.getPendingReservation().delete();
         }
         Reservation.setPendingReservationNull();
-        navigateTo(new DisplayOrderController());
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
 
