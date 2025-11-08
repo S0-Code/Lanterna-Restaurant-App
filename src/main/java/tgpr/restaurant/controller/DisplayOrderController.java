@@ -31,6 +31,7 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
         getView().close();                      // ferme la vue courante
         ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
+
     }
 
     // Navigation vers la vue de réservation de table

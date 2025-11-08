@@ -36,10 +36,16 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
         ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
 
+
+
+
+
+
     /** Ouvre la vue de réservation de table */
     public void getReservationView() {
         ReservationController.goToNewReservationView();
     }
+
 
     /** Ouvre la vue du menu */
     public void getMenuView() {

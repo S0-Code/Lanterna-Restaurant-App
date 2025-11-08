@@ -192,7 +192,7 @@ public class ReservationView extends DialogWindow {
         var footPanel = new Panel(new GridLayout(3));
         var btnAbort = new Button("Annuler", controller::exit);
         var btnConfirm = new Button("Modifier ma réservation", this::onConfirmReservation);
-        var btnDelete = new Button("Supprimer ma réservation");
+        var btnDelete = new Button("Supprimer ma réservation", this::deleteReservation);
         footPanel.addComponent(btnAbort);
         footPanel.addComponent(btnConfirm);
         footPanel.addComponent(btnDelete);
@@ -316,6 +316,11 @@ public class ReservationView extends DialogWindow {
         } else {
             controller.saveReservation();
         }
+    }
+
+    // --- Delete Reservation ---
+    private void deleteReservation() {
+        controller.deleteReservation();
     }
 
     private void showPreBooking(LocalDate date, int nbPersonne, int service, Table table) {

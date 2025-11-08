@@ -34,6 +34,7 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
 
+
     // Navigation
     public void getReservationView() { ReservationController.goToNewReservationView(); }
     public void getMenuView() { navigateTo(new DisplayMenuController()); }
