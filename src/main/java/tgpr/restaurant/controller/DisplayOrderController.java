@@ -74,6 +74,16 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         return user.getClientOrders();
     }
 
+    public static void goToGoodDisplayOrderView(){
+        User.Role role = Security.getLoggedUser().getRole();
+
+       if (role == User.Role.Client){
+           navigateTo(new DisplayOrderController());
+       } else if (role== User.Role.Boss) {
+           navigateTo(new DisplayOrderBossController());
+       } else navigateTo(new DisplayOrderEmployeeController());
+    }
+
 
 
     // Optionnel : navigation de retour
