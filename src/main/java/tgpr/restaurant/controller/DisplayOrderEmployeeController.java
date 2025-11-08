@@ -27,6 +27,14 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
     }
 
     // -------- NAVIGATION --------
+    /*
+     * Permet d’éditer une réservation en la définissant comme pendante
+     */
+    public void editReservation(Reservation r) {
+        Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
+        getView().close();                      // ferme la vue courante
+        navigateTo(new ReservationController()); // ouvre la vue réservation chargée avec la réservation pendante
+    }
 
     /** Ouvre la vue de réservation de table */
     public void getReservationView() {

@@ -80,8 +80,10 @@ public class DisplayOrderBossView extends BasicWindow {
 
                     LocalDate today = java.time.LocalDate.now();
 
-                    // Si RESA PASSEE : proposer la suppression sur confirmation
-                    if (selected.getReservationDate() != null && selected.getReservationDate().isBefore(today)) {
+                    if (!selected.getReservationDate().isBefore(today)) {
+                        controller.editReservation(selected); // <-- Ouvre l'édition de la résa future/présente
+                    } else {
+                        // Ici, comportement boss : suppression réservation passée (déjà correct dans ton code)
                         MessageDialogButton confirm = MessageDialog.showMessageDialog(
                                 DisplayOrderBossView.this.getTextGUI(),
                                 "Suppression",
@@ -90,25 +92,15 @@ public class DisplayOrderBossView extends BasicWindow {
                         );
                         if (confirm == MessageDialogButton.Yes) {
                             controller.deleteReservation(selected.getId());
-                            // Rafraîchir table après suppression
                             loadDataForClient(controller, filterClientBox.getText());
                         }
-                        return Result.HANDLED;
-                    } else {
-                        // Info classique si non passée
-                        MessageDialog.showMessageDialog(
-                                DisplayOrderBossView.this.getTextGUI(),
-                                "Détail réservation",
-                                "Client : " + selected.getClient().getLastName() + " " + selected.getClient().getFirstName()
-                                        + "\nDate : " + selected.getReservationDate(),
-                                MessageDialogButton.OK
-                        );
-                        return Result.HANDLED;
                     }
+                    return Result.HANDLED;
                 }
                 return super.handleKeyStroke(keyStroke);
             }
         };
+
         reservationsTable.setPreferredSize(new TerminalSize(105, 9));
         panel.addComponent(reservationsTable);
         panel.addComponent(new EmptySpace(new TerminalSize(0, 1)));

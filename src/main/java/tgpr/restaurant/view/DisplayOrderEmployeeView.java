@@ -16,6 +16,7 @@ import com.googlecode.lanterna.input.KeyType;
 import tgpr.restaurant.controller.DisplayOrderEmployeeController;
 import tgpr.restaurant.model.*;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.ArrayList;
@@ -84,18 +85,30 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                             selectedIndex >= displayedReservations.size()) return Result.UNHANDLED;
                     Reservation selected = displayedReservations.get(selectedIndex);
 
-                    // Popup infos sur la réservation (peux customiser si besoin)
-                    MessageDialog.showMessageDialog(
-                            DisplayOrderEmployeeView.this.getTextGUI(),
-                            "Détail réservation",
-                            "Client : " + selected.getClient().getLastName() + " " + selected.getClient().getFirstName()
-                                    + "\nDate : " + selected.getReservationDate(),
-                            MessageDialogButton.OK
-                    );
+                    LocalDate today = Global.getTime().toLocalDate();
+                    User user = Security.getLoggedUser();
+                    User.Role userRole = (user == null) ? null : user.getRole();
+
+                    if (!selected.getReservationDate().isBefore(today)) {
+                        controller.editReservation(selected);
+                    } else {
+                        if (userRole == User.Role.Boss) {
+                            controller.editReservation(selected);
+                        } else {
+                            MessageDialog.showMessageDialog(
+                                    DisplayOrderEmployeeView.this.getTextGUI(),
+                                    "Erreur",
+                                    "Impossible d'éditer une réservation passée.\n" +
+                                            "Seuls les patrons peuvent modifier des réservations passées.",
+                                    MessageDialogButton.OK
+                            );
+                        }
+                    }
                     return Result.HANDLED;
                 }
                 return super.handleKeyStroke(keyStroke);
             }
+
         };
         reservationsTable.setPreferredSize(new TerminalSize(105, 9));
         panel.addComponent(reservationsTable);

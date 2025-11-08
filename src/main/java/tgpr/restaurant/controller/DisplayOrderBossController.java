@@ -25,6 +25,15 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         return view;
     }
 
+    /*
+     * Permet d’éditer une réservation en la définissant comme pendante
+     */
+    public void editReservation(Reservation r) {
+        Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
+        getView().close();                      // ferme la vue courante
+        navigateTo(new ReservationController()); // ouvre la vue réservation chargée avec la réservation pendante
+    }
+
     // Navigation
     public void getReservationView() { navigateTo(new ReservationController()); }
     public void getMenuView() { navigateTo(new DisplayMenuController()); }

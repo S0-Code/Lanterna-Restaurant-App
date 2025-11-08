@@ -86,28 +86,25 @@ public class DisplayOrderView extends BasicWindow {
             public synchronized Result handleKeyStroke(KeyStroke keyStroke) {
                 if (keyStroke.getKeyType() == KeyType.Enter) {
                     int selectedIndex = getSelectedRow();
-                    // --- SYNCHRONISATION avec affichage filtré ---
-                    if (selectedIndex < 0 || displayedReservations == null
-                            || selectedIndex >= displayedReservations.size()) return Result.UNHANDLED;
+                    if (selectedIndex < 0 || displayedReservations == null ||
+                            selectedIndex >= displayedReservations.size()) return Result.UNHANDLED;
                     Reservation selected = displayedReservations.get(selectedIndex);
 
                     LocalDate today = Global.getTime().toLocalDate();
-                    User.Role userRole = controller.getCurrentUserRole();
+                    User user = Security.getLoggedUser();
+                    User.Role userRole = (user == null) ? null : user.getRole();
 
-                    // Édition ou non selon la date/rôle
                     if (!selected.getReservationDate().isBefore(today)) {
-                        controller.getReservationView();
+                        controller.editReservation(selected);
                     } else {
                         if (userRole == User.Role.Boss) {
-                            controller.navigateToEditOrder(selected.getId());
+                            controller.editReservation(selected);
                         } else {
                             MessageDialog.showMessageDialog(
                                     DisplayOrderView.this.getTextGUI(),
                                     "Erreur",
-                                    "Impossible d'éditer une réservation passée.\n"
-                                            + "Date de la réservation : " + selected.getReservationDate() + "\n"
-                                            + "Date système actuelle : " + today + "\n\n"
-                                            + "Seuls les patrons peuvent modifier des réservations passées.",
+                                    "Impossible d'éditer une réservation passée.\n" +
+                                            "Seuls les patrons peuvent modifier des réservations passées.",
                                     MessageDialogButton.OK
                             );
                         }
