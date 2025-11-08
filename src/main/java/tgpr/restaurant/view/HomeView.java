@@ -47,8 +47,12 @@ public class HomeView extends BasicWindow {
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
         new Button("Créer une commande", controller::getCreateOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
-        new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
-        new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+
+        if (Security.getLoggedUserOrGuest().getRole() == User.Role.Client){
+            new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
+            new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+        }
+
         new Button("Mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
