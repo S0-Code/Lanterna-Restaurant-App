@@ -7,6 +7,7 @@ import tgpr.restaurant.view.DisplayCartView;
 
 import java.util.List;
 
+import static tgpr.restaurant.model.Service.getNextServiceIdFunctionGlobalTime;
 import static tgpr.restaurant.model.Service.getServiceIdFunctionGlobalTime;
 
 public class DisplayCartController extends Controller<DisplayCartView> {
@@ -34,33 +35,44 @@ public class DisplayCartController extends Controller<DisplayCartView> {
         navigateTo(new EditCartController(article));
     }
     public void confirmCart(){
-        if (getServiceIdFunctionGlobalTime() == -1 ){
-            showMessage("Désolé, le restaurant est actuellement fermé, merci de réessayer ultérieurement.", "Restaurant fermé", "OK");
-        } else {
-            Order order = new Order(
-                    Global.getTime().toLocalDate(),
-                    Security.getLoggedUser().getId(),
-                    true,
-                    true,
-                    getServiceIdFunctionGlobalTime(),
-                    1
-            );
-            order = order.save();
 
-            for (OrderItem orderItem: Security.currentCart().getCartItems()){
-                OrderItem finalOrderItem = orderItem.copy();
-                finalOrderItem.setOrderId(order.getId());
-                finalOrderItem.save();
-            }
-            showMessage(
-                    "Votre commande a bien été enregistrée avec le numéro " + order.getId() + "!",
-                    "Succès",
-                    "OK"
-                    );
-            Security.currentCart().clear();
-            view.close();
+        if (getServiceIdFunctionGlobalTime() == -1 ){
+            int nextService = getNextServiceIdFunctionGlobalTime();
+            if (nextService == -1)
+                showMessage("Plus aucun service disponible aujourd'hui", "Restaurant fermé", "OK");
+            else
+                saveOrder(nextService);
+        } else {
+            saveOrder(getServiceIdFunctionGlobalTime());
+
         }
 
 
+    }
+
+
+    private void saveOrder(int service){
+        Order order = new Order(
+                Global.getTime().toLocalDate(),
+                Security.getLoggedUser().getId(),
+                true,
+                true,
+                service,
+                1
+        );
+        order = order.save();
+
+        for (OrderItem orderItem: Security.currentCart().getCartItems()){
+            OrderItem finalOrderItem = orderItem.copy();
+            finalOrderItem.setOrderId(order.getId());
+            finalOrderItem.save();
+        }
+        showMessage(
+                "Votre commande a bien été enregistrée avec le numéro " + order.getId() + "!",
+                "Succès",
+                "OK"
+        );
+        Security.currentCart().clear();
+        view.close();
     }
 }
