@@ -35,6 +35,13 @@ public class Security {
         // connecter l'utilisateur
         loggedUser = user;
 
+        if (Reservation.getPendingReservation() != null && loggedUser.getRole() == User.Role.Client){
+            Reservation.getPendingReservation().setClientId(loggedUser.getId());
+            Reservation.getPendingReservation().save();
+        } else {
+            Reservation.setPendingReservationNull();
+        }
+
     }
 
     public static boolean isLogged() {
