@@ -34,6 +34,7 @@ public class ReservationView extends DialogWindow {
     private ComboBox<String> cboClient;
     private Panel calendarPanel;
     private Label lblMonth;
+    private TerminalSize calendarCell = new TerminalSize(8, 2);
 
     // Internal state
     private final State state = new State();
@@ -169,7 +170,12 @@ public class ReservationView extends DialogWindow {
         // Jours de la semaine
         var daysName = new Panel(new GridLayout(7));
         String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
-        for (String day : days) daysName.addComponent(new Label(day));
+        for (String day : days) {
+
+            Label l = new Label(day);
+            l.setPreferredSize(calendarCell);
+            daysName.addComponent(l);
+        }
         container.addComponent(daysName);
 
         // Grille calendrier
@@ -256,12 +262,12 @@ public class ReservationView extends DialogWindow {
 
             if (tableAvailable && serviceExist && isFuture) {
                 var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
-                btnDay.setPreferredSize(new TerminalSize(8, 2));
+                btnDay.setPreferredSize(calendarCell);
                 if (date.equals(state.selectedDate)) btnDay.setLabel(String.format("[%2d]", d));
                 calendarPanel.addComponent(btnDay);
             } else {
                 var lblDay = new Label(String.format(" %2d ", d));
-                lblDay.setPreferredSize(new TerminalSize(8, 2));
+                lblDay.setPreferredSize(calendarCell);
                 calendarPanel.addComponent(lblDay);
             }
         }
