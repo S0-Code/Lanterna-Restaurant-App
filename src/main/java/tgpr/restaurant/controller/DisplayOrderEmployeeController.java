@@ -33,13 +33,19 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
     public void editReservation(Reservation r) {
         Reservation.setPendingReservation(r);  // stocke la réserve dans un singleton temporaire
         getView().close();                      // ferme la vue courante
-        navigateTo(new ReservationController()); // ouvre la vue réservation chargée avec la réservation pendante
+        ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
+
+
+
+
+
 
     /** Ouvre la vue de réservation de table */
     public void getReservationView() {
-        navigateTo(new ReservationController());
+        ReservationController.goToNewReservationView();
     }
+
 
     /** Ouvre la vue du menu */
     public void getMenuView() {
