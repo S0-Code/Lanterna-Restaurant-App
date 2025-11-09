@@ -1,8 +1,12 @@
 package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.TerminalSize;
+import com.googlecode.lanterna.TextColor;
+import com.googlecode.lanterna.graphics.SimpleTheme;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialogButton;
 import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
@@ -26,15 +30,15 @@ public class ReservationView extends DialogWindow {
     public static void openFromEditTrue(){openFromEdit = true;}
     public static void openFromEditFalse(){openFromEdit = false;}
 
-
     // UI Components
     private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
-    private ComboBox<String> cboTable;
+    // private ComboBox<String> cboTable; // supprimé
     private ComboBox<String> cboClient;
     private Panel calendarPanel;
     private Label lblMonth;
-    private TerminalSize calendarCell = new TerminalSize(8, 2);
+    private Label lblTable; // remplace cboTable
+    private TerminalSize calendarCell = new TerminalSize(10, 2);
 
     // Internal state
     private final State state = new State();
@@ -42,12 +46,13 @@ public class ReservationView extends DialogWindow {
     private static class State {
         int nbPersonnes = 1;
         int selectedServiceIndex = 0;
-        int selectedTableIndex = 0;
+        int selectedTableIndex = 0; // conservé pour compatibilité interne, mais on utilise selectedTable
         List<Table> tables = new ArrayList<>();
         List<User> clients = new ArrayList<>();
         LocalDate currentMonth;
         LocalDate selectedDate;
         User loggedUser;
+        Table selectedTable;
     }
 
     public ReservationView(ReservationController controller) {
@@ -61,7 +66,7 @@ public class ReservationView extends DialogWindow {
         state.selectedDate = now;
 
         // Création UI
-        setComponent(createRootPanel().setPreferredSize(new TerminalSize(60,30)));
+        setComponent(createRootPanel().setPreferredSize(new TerminalSize(70, 30)));
 
         // Pré-remplir si pendingReservation existe
         Reservation pending = Reservation.getPendingReservation();
@@ -69,8 +74,9 @@ public class ReservationView extends DialogWindow {
             applyPendingReservation(pending);
         }
 
-        // Rafraîchir tables et calendrier
-        refreshTables();
+        // Rafraîchir tables, assignment de table et calendrier
+        refreshTableAssignment(); // calcule la table disponible pour la date/service/nbPersonnes courants
+        drawCalendar();
     }
 
     // --- UI Creation ---
@@ -108,7 +114,7 @@ public class ReservationView extends DialogWindow {
 
         // --- Footer ---
         panel.addComponent(new EmptySpace());
-        if (openFromEdit == true) {
+        if (openFromEdit) {
             panel.addComponent(createEditReservationFooterPanel());
         } else {
             panel.addComponent(createNewReservationFooterPanel());
@@ -136,6 +142,7 @@ public class ReservationView extends DialogWindow {
         txtNombrePersonnes.setPreferredSize(new TerminalSize(10, 1));
         txtNombrePersonnes.setTextChangeListener(this::onNbPersonnesChanged);
         formPanel.addComponent(txtNombrePersonnes);
+
         formPanel.addComponent(new EmptySpace());
         formPanel.addComponent(new EmptySpace());
 
@@ -145,16 +152,16 @@ public class ReservationView extends DialogWindow {
         cboService.setPreferredSize(new TerminalSize(10, 1));
         cboService.addListener(this::onServiceChanged);
         formPanel.addComponent(cboService);
+
         formPanel.addComponent(new EmptySpace());
         formPanel.addComponent(new EmptySpace());
 
-
-        // Table
+        // Table (maintenant lecture seule via lblTable)
         formPanel.addComponent(new Label("Table assignée :"));
-        cboTable = new ComboBox<>();
-        cboTable.setPreferredSize(new TerminalSize(15, 1));
-        cboTable.addListener(this::onTableChanged);
-        formPanel.addComponent(cboTable);
+        lblTable = new Label("");
+        lblTable.setPreferredSize(new TerminalSize(25, 1));
+        formPanel.addComponent(lblTable);
+
         formPanel.addComponent(new EmptySpace());
         formPanel.addComponent(new EmptySpace());
 
@@ -164,21 +171,27 @@ public class ReservationView extends DialogWindow {
     private Panel createCalendarContainer() {
         var container = new Panel(new LinearLayout(Direction.VERTICAL));
 
-        // Header mois
-        var header = new Panel(new GridLayout(3));
+        // --- HEADER MONTH (centré) ---
+        var header = new Panel(new LinearLayout(Direction.HORIZONTAL));
+
+        Button btnPrev = new Button("Précédent", () -> changeMonth(-1));
+        Button btnNext = new Button("Suivant", () -> changeMonth(1));
+
         lblMonth = new Label(getMonthTitle());
-        var btnPrev = new Button("Précédent", () -> changeMonth(-1));
-        var btnNext = new Button("Suivant", () -> changeMonth(1));
+
+        header.addComponent(new EmptySpace(new TerminalSize(12,1)));
         header.addComponent(btnPrev);
+        header.addComponent(new EmptySpace());
         header.addComponent(lblMonth);
+        header.addComponent(new EmptySpace());
         header.addComponent(btnNext);
+
         container.addComponent(header);
 
         // Jours de la semaine
         var daysName = new Panel(new GridLayout(7));
         String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
         for (String day : days) {
-
             Label l = new Label(day);
             l.setPreferredSize(calendarCell);
             daysName.addComponent(l);
@@ -187,6 +200,7 @@ public class ReservationView extends DialogWindow {
 
         // Grille calendrier
         calendarPanel = new Panel(new GridLayout(7));
+        calendarPanel.setPreferredSize(new TerminalSize(calendarCell.getColumns() * 7, calendarCell.getRows() * 6));
         container.addComponent(calendarPanel);
 
         return container;
@@ -219,7 +233,7 @@ public class ReservationView extends DialogWindow {
         try {
             if (!newText.isBlank()) {
                 state.nbPersonnes = Integer.parseInt(newText);
-                refreshTables();
+                refreshTableAssignment();
             }
         } catch (NumberFormatException ignored) {}
     }
@@ -228,50 +242,61 @@ public class ReservationView extends DialogWindow {
         if (changedByUser) {
             state.selectedServiceIndex = selectedIndex;
             drawCalendar();
-        }
-    }
-
-    private void onTableChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
-        if (changedByUser) {
-            state.selectedTableIndex = selectedIndex;
-            drawCalendar();
+            refreshTableAssignment();
         }
     }
 
     // --- Calendar & Tables ---
 
-    private void refreshTables() {
-        state.tables = controller.getTablesByCapacity(state.nbPersonnes);
-        cboTable.clearItems();
-        for (Table t : state.tables) {
-            cboTable.addItem("Table " + t.getId() + " (" + t.getCapacity() + "p)");
+
+    /**
+     Calcule et affiche la première table disponible pour l'état courant (nbPersonnes, service, date).
+     Si aucune table, affiche message "Aucune table disponible".
+     */
+    private void refreshTableAssignment() {
+        Table t = controller.findFirstAvailableTable(state.nbPersonnes, state.selectedServiceIndex, state.selectedDate);
+        if (t != null) {
+            state.selectedTable = t;
+            lblTable.setText("Table " + t.getId() + " (" + t.getCapacity() + "p)");
+        } else {
+            state.selectedTable = null;
+            lblTable.setText("Aucune table disponible");
         }
-        if (!state.tables.isEmpty()) cboTable.setSelectedIndex(0);
-        drawCalendar();
     }
 
     private void drawCalendar() {
         calendarPanel.removeAllComponents();
         LocalDate firstDay = state.currentMonth.withDayOfMonth(1);
         int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7;
-        for (int i = 0; i < shift; i++) calendarPanel.addComponent(new EmptySpace());
+        for (int i = 0; i < shift; i++) {
+            // remplit par des cellules vides de la même taille
+            Panel emptyCell = new Panel();
+            emptyCell.setPreferredSize(calendarCell);
+            calendarPanel.addComponent(emptyCell);
+        }
 
         int daysInMonth = state.currentMonth.lengthOfMonth();
         for (int d = 1; d <= daysInMonth; d++) {
             LocalDate date = state.currentMonth.withDayOfMonth(d);
-            Table selectedTable = (state.selectedTableIndex >= 0 && state.selectedTableIndex < state.tables.size())
-                    ? state.tables.get(state.selectedTableIndex) : null;
 
-            boolean tableAvailable = selectedTable != null &&
-                    controller.isTableAvailable(selectedTable.getId(), state.selectedServiceIndex, date);
+
             boolean serviceExist = controller.doesServiceExist(state.selectedServiceIndex, date);
             boolean isFuture = !controller.nowDate().isAfter(date);
 
-            if (tableAvailable && serviceExist && isFuture) {
-                var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
+
+            if (serviceExist && isFuture) {
+                var btnDay = new Button(String.format(" %2d ", d), () -> {
+                    selectDate(date);
+                    refreshTableAssignment();
+                });
                 btnDay.setPreferredSize(calendarCell);
-                if (date.equals(state.selectedDate)) btnDay.setLabel(String.format("[%2d]", d));
+
+                if (date.equals(state.selectedDate)) {
+                    btnDay.setTheme(new SimpleTheme(TextColor.ANSI.BLACK, TextColor.ANSI.GREEN));
+                }
+
                 calendarPanel.addComponent(btnDay);
+
             } else {
                 var lblDay = new Label(String.format(" %2d ", d));
                 lblDay.setPreferredSize(calendarCell);
@@ -290,6 +315,7 @@ public class ReservationView extends DialogWindow {
     private void selectDate(LocalDate date) {
         state.selectedDate = date;
         drawCalendar();
+        refreshTableAssignment();
     }
 
     private String getMonthTitle() {
@@ -300,11 +326,17 @@ public class ReservationView extends DialogWindow {
     // --- Confirm Reservation ---
 
     private void onConfirmReservation() {
-        if (state.selectedTableIndex < 0 || state.selectedServiceIndex < 0 || state.selectedDate == null) return;
+        // verification table auto assignée
+        if (state.selectedTable == null) {
+            // afficher message d'erreur simple
+            MessageDialog.showMessageDialog(getTextGUI(), "Aucune table", "Aucune table disponible pour ce jour/service.", MessageDialogButton.OK);
+            return;
+        }
+        if (state.selectedServiceIndex < 0 || state.selectedDate == null) return;
 
-        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation() ;
+        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation();
 
-        Table selectedTable = state.tables.get(state.selectedTableIndex);
+        Table selectedTable = state.selectedTable;
         int nbPersonnes = state.nbPersonnes;
 
         boolean connectedAsEmployeeOrBoss = state.loggedUser != null &&
@@ -372,15 +404,8 @@ public class ReservationView extends DialogWindow {
                 pending.getReservationDate().getDayOfWeek().toString()) ? 1 : 0;
         cboService.setSelectedIndex(state.selectedServiceIndex);
 
-        // Tables
-        refreshTables(); // recharge tables selon nbPersonnes
-        for (int i = 0; i < state.tables.size(); i++) {
-            if (state.tables.get(i).getId() == pending.getTableId()) {
-                cboTable.setSelectedIndex(i);
-                state.selectedTableIndex = i;
-                break;
-            }
-        }
+        // Tables - on charge la liste et on essayera d'assigner la table pendant refreshTableAssignment
+        state.tables = controller.getTablesByCapacity(state.nbPersonnes);
 
         // Clients
         if (cboClient != null) {
@@ -395,6 +420,23 @@ public class ReservationView extends DialogWindow {
         // Date et mois
         state.selectedDate = pending.getReservationDate();
         state.currentMonth = pending.getReservationDate().withDayOfMonth(1);
+
+        // calcul de la table correspondant à la pending
+        Table pendingTable = null;
+        for (Table t : state.tables) {
+            if (t.getId() == pending.getTableId()) {
+                pendingTable = t;
+                break;
+            }
+        }
+        state.selectedTable = pendingTable;
+        if (pendingTable != null) {
+            lblTable.setText("Table " + pendingTable.getId() + " (" + pendingTable.getCapacity() + "p)");
+        } else {
+            // laisser la selection automatique s'en charger
+            lblTable.setText("Aucune table disponible");
+        }
+
         drawCalendar();
     }
 }
