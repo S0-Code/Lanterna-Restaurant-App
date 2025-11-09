@@ -106,6 +106,8 @@ public class EditOrderController extends Controller<EditOrderView> {
     public void setTableByIndex(int index) {
         if (index >= 0 && index < getTables().size())
             selectedTable = getTables().get(index);
+        else
+            selectedTable = null; // Ajout pour gérer l'index -1 (pas de table)
     }
 
     public void setServiceByIndex(int index) {
@@ -140,6 +142,35 @@ public class EditOrderController extends Controller<EditOrderView> {
         }
     }
 
+    // Mise à jour la quantité d'un article existant
+    public void updateProductQuantity(int itemIndex, int newQuantity) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            OrderItem item = orderItems.get(itemIndex);
+            item.setQuantity(newQuantity);
+
+            // Supprimer l'article si la quantité est nulle ou négative
+            if (item.getQuantity() <= 0) {
+                orderItems.remove(itemIndex);
+            }
+        }
+    }
+
+    // NOUVELLE MÉTHODE : Supprime un article par index
+    public void removeProduct(int itemIndex) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            orderItems.remove(itemIndex);
+        }
+    }
+
+    // NOUVELLE MÉTHODE : Récupère un OrderItem par index
+    public OrderItem getOrderItem(int itemIndex) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            return orderItems.get(itemIndex);
+        }
+        return null;
+    }
+
+
     public double getSubtotal() {
         return orderItems.stream()
                 .mapToDouble(i -> i.getPrice() * i.getQuantity())
@@ -151,12 +182,13 @@ public class EditOrderController extends Controller<EditOrderView> {
     }
 
     // === Mise à jour de la commande ===
-    public Order updateOrder() {
+    public void updateOrder() {
         try {
             if (!Security.hasRole(User.Role.Employee, User.Role.Boss)) {
                 throw new SecurityException("Vous n’avez pas les droits pour modifier une commande.");
             }
 
+            // Validation de base
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné !");
             if (selectedService == null)
@@ -164,7 +196,27 @@ public class EditOrderController extends Controller<EditOrderView> {
             if (orderItems.isEmpty())
                 throw new IllegalStateException("Aucun article dans la commande !");
 
+            // RÈGLE MÉTIER : effective_people_count > 0
+            if (numberOfPeople <= 0)
+                throw new IllegalStateException("Le nombre de personnes effectif doit être supérieur à zéro.");
+
+            // RÈGLE MÉTIER : Cohérence Table / TakeAway
+            if (takeAway) {
+                if (selectedTable != null)
+                    throw new IllegalStateException("Une commande à emporter ne peut pas être associée à une table.");
+            } else {
+                if (selectedTable == null)
+                    throw new IllegalStateException("Une commande sur place doit être associée à une table.");
+
+                // RÈGLE MÉTIER : effective_people_count <= capacité de la table
+                if (numberOfPeople > selectedTable.getCapacity())
+                    throw new IllegalStateException("Le nombre de personnes (" + numberOfPeople +
+                            ") dépasse la capacité de la table sélectionnée (" + selectedTable.getCapacity() + ").");
+            }
+
+
             currentOrder.setClientId(selectedClient.getId());
+            // Utiliser selectedTable pour obtenir l'ID, qui peut être null si takeAway est true.
             currentOrder.setTableId(selectedTable != null ? selectedTable.getId() : null);
             currentOrder.setTakeAway(takeAway);
             currentOrder.setServiceId(selectedService.getId());
@@ -182,12 +234,10 @@ public class EditOrderController extends Controller<EditOrderView> {
             }
 
             System.out.println("✅ Commande mise à jour avec succès !");
-            return currentOrder;
 
         } catch (Exception e) {
             System.err.println("❌ Erreur lors de la modification de la commande : " + e.getMessage());
             e.printStackTrace();
-            return null;
         }
     }
 

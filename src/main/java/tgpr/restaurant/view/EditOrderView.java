@@ -7,11 +7,16 @@ import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import com.googlecode.lanterna.gui2.table.Table;
 import tgpr.restaurant.controller.EditOrderController;
 import tgpr.restaurant.model.Order;
+import tgpr.restaurant.model.OrderItem;
 import tgpr.restaurant.model.Product;
 
 public class EditOrderView extends DialogWindow {
 
     private final EditOrderController controller;
+
+    // VARIABLES D'INSTANCE pour les composants qui doivent être mis à jour
+    private Table<String> orderTable;
+    private Label lblTotal;
 
     public EditOrderView(EditOrderController controller) {
         super("Modifier une commande");
@@ -106,23 +111,20 @@ public class EditOrderView extends DialogWindow {
         // === Articles de la commande ===
         root.addComponent(new EmptySpace());
         root.addComponent(new Label("Articles de la commande :"));
-        Table<String> orderTable = new Table<>("Type", "Produit", "Quantité", "Prix unitaire", "Total");
-        controller.getOrderItems().forEach(item ->
-                orderTable.getTableModel().addRow(
-                        item.getProduct().getType().name(),
-                        item.getProduct().getName(),
-                        String.valueOf(item.getQuantity()),
-                        String.format("%.2f", item.getPrice()),
-                        String.format("%.2f", item.getPrice() * item.getQuantity())
-                )
-        );
-        root.addComponent(orderTable);
 
-        Label lblTotal = new Label(String.format(
+        // Initialisation des variables d'instance
+        orderTable = new Table<>("Type", "Produit", "Quantité", "Prix unitaire", "Total");
+
+        lblTotal = new Label(String.format(
                 "Sous-total : %.2f€ - Réduction : %.2f€ = Total : %.2f€",
                 controller.getSubtotal(), controller.getReduction(), controller.getTotal()));
         lblTotal.setLayoutData(Layouts.LINEAR_CENTER);
         lblTotal.setForegroundColor(TextColor.ANSI.GREEN);
+
+        // Remplissage initial de la table via la nouvelle méthode
+        refreshOrderDisplay();
+
+        root.addComponent(orderTable);
         root.addComponent(lblTotal);
 
         // === Interaction : ajouter un produit ===
@@ -130,7 +132,16 @@ public class EditOrderView extends DialogWindow {
             int selected = productsTable.getSelectedRow();
             if (selected >= 0) {
                 Product p = controller.getAvailableProducts().get(selected);
-                askQuantity(p, orderTable, lblTotal);
+                // Appel de askQuantity avec -1 pour indiquer un nouvel article
+                askQuantity(p, -1);
+            }
+        });
+
+        // INTERACTION : Modifier/Supprimer un article de la commande
+        orderTable.setSelectAction(() -> {
+            int selected = orderTable.getSelectedRow();
+            if (selected >= 0) {
+                showEditDeleteOptions(selected);
             }
         });
 
@@ -175,29 +186,86 @@ public class EditOrderView extends DialogWindow {
 
         setComponent(root);
     }
+
+    //  MÉTHODE Rafraîchit la table et le total
+    private void refreshOrderDisplay() {
+        orderTable.getTableModel().clear();
+
+        controller.getOrderItems().forEach(item ->
+                orderTable.getTableModel().addRow(
+                        item.getProduct().getType().name(),
+                        item.getProduct().getName(),
+                        String.valueOf(item.getQuantity()),
+                        String.format("%.2f", item.getPrice()),
+                        String.format("%.2f", item.getPrice() * item.getQuantity())
+                )
+        );
+
+        lblTotal.setText(String.format(
+                "Sous-total : %.2f€ - Réduction : %.2f€ = Total : %.2f€",
+                controller.getSubtotal(), controller.getReduction(), controller.getTotal()));
+    }
+
+    // MÉTHODE : Options Modifier/Supprimer un article existant
+    private void showEditDeleteOptions(int itemIndex) {
+        OrderItem item = controller.getOrderItem(itemIndex);
+        if (item == null) return;
+
+        BasicWindow popup = new BasicWindow("Action pour " + item.getProduct().getName());
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        panel.addComponent(new Label("Que voulez-vous faire avec " + item.getProduct().getName() + " ?"));
+
+        Panel btns = new Panel(new LinearLayout(Direction.HORIZONTAL));
+
+        btns.addComponent(new Button("Modifier quantité", () -> {
+            popup.close();
+            // Appel de askQuantity avec l'index de l'article à modifier
+            askQuantity(item.getProduct(), itemIndex);
+        }));
+
+        btns.addComponent(new Button("Supprimer la ligne", () -> {
+            controller.removeProduct(itemIndex);
+            refreshOrderDisplay();
+            popup.close();
+        }));
+
+        btns.addComponent(new Button("Annuler", popup::close));
+
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(btns);
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
     // === POPUP quantité ===
-    private void askQuantity(Product product, Table<String> orderTable, Label lblTotal) {
+    // MÉTHODE MODIFIÉE : Gère l'ajout (itemIndex = -1) et la modification (itemIndex >= 0)
+    private void askQuantity(Product product, int itemIndex) {
+        boolean isNew = itemIndex == -1;
+        int initialQty = isNew ? 1 : controller.getOrderItem(itemIndex).getQuantity();
+
         BasicWindow popup = new BasicWindow("Quantité");
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
 
         panel.addComponent(new Label("Quantité pour " + product.getName() + " :"));
-        TextBox txtQty = new TextBox("1").setPreferredSize(new TerminalSize(10, 1));
+        // Utiliser la quantité initiale
+        TextBox txtQty = new TextBox(String.valueOf(initialQty)).setPreferredSize(new TerminalSize(10, 1));
         panel.addComponent(txtQty);
 
         Panel btns = new Panel(new LinearLayout(Direction.HORIZONTAL));
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
-                controller.addProduct(product, qty);
-                orderTable.getTableModel().addRow(
-                        product.getType().name(),
-                        product.getName(),
-                        String.valueOf(qty),
-                        String.format("%.2f", product.getPrice()),
-                        String.format("%.2f", qty * product.getPrice())
-                );
-                lblTotal.setText(String.format("Sous-total : %.2f€ - Réduction : %.2f€ = Total : %.2f€",
-                        controller.getSubtotal(), controller.getReduction(), controller.getTotal()));
+
+                if (isNew) {
+                    controller.addProduct(product, qty);
+                } else {
+                    controller.updateProductQuantity(itemIndex, qty);
+                }
+
+                // Rafraîchir l'affichage
+                refreshOrderDisplay();
                 popup.close();
             } catch (NumberFormatException e) {
                 showPopup("Erreur", "Quantité invalide !");
