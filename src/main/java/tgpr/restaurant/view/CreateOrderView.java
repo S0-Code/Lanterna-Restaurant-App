@@ -213,7 +213,7 @@ public class CreateOrderView extends DialogWindow {
         });
 
 
-        Button btnAnnuler = new Button("Annuler", controller::getHomeView);
+        Button btnAnnuler = new Button("Annuler", controller::getDisplayOrder);
 
         panelButtons.addComponent(btnCommander);
         panelButtons.addComponent(btnAnnuler);
