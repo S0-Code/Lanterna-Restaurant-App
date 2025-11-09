@@ -187,6 +187,7 @@ public class ReservationView extends DialogWindow {
         header.addComponent(btnNext);
 
         container.addComponent(header);
+        container.addComponent(new EmptySpace());
 
         // Jours de la semaine
         var daysName = new Panel(new GridLayout(7));
