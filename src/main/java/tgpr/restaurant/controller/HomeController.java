@@ -1,21 +1,12 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.framework.Model;
-import tgpr.restaurant.RestaurantApp;
-import tgpr.restaurant.model.Security;
-import tgpr.restaurant.model.User;
+
+import tgpr.framework.ViewManager;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.HomeView;
-//import tgpr.restaurant.view.LoginView;
-//import tgpr.restaurant.view.RegisterView;
-//import tgpr.restaurant.view.MenuView;
-//import tgpr.restaurant.view.CartView;
-//import tgpr.restaurant.view.TableBookingView;
 
 public class HomeController extends Controller<HomeView> {
-
-    // Pour tester, on suppose qu'on a l'utilisateur actuel
-    private User currentUser = null; // null si pas connecté
 
     @Override
     public HomeView getView() {
@@ -34,17 +25,56 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
+        ReservationController.goToNewReservationView();
     }
 
-    // Navigation vers la vue de Faire une commande
+
     public void getCreateOrderView() {
+
+        var currentUser = Security.getLoggedUser();
+
+        if (currentUser == null) {
+            navigateTo(new LoginController());
+            return;
+        }
+
+        if (currentUser.getRole() != User.Role.Employee && currentUser.getRole() != User.Role.Boss) {
+            showError("Vous n'avez pas les droits pour créer une commande.");
+            return;
+        }
+
+        // ✅ Check restaurant ouvert ici
+        if (!Global.isRestaurantOpenNow()) {
+            showError("Le restaurant est fermé à la date/heure actuelle : " + Global.getFormattedTime(), "Restaurant fermé");
+            return;
+        }
+
         navigateTo(new CreateOrderController());
     }
 
-    // Navigation vers la vue des commandes
+
+
+    // Navigation vers la vue des commandes (adaptée au rôle)
     public void getDisplayOrderView() {
-        navigateTo(new DisplayOrderController());
+        if (!Security.isLogged()) {
+            showInfo("Connexion requise");
+            navigateTo(new LoginController());
+            return;
+        }
+
+        var currentUser = Security.getLoggedUser();
+        switch (currentUser.getRole()) {
+            case Boss:
+                navigateTo(new DisplayOrderBossController());
+                break;
+            case Employee:
+                navigateTo(new DisplayOrderEmployeeController());
+                break;
+            case Client:
+            default:
+                navigateTo(new DisplayOrderController());
+                break;
+        }
     }
 
     // Navigation vers la vue du menu
@@ -66,5 +96,4 @@ public class HomeController extends Controller<HomeView> {
     public void exit() {
         System.exit(0);
     }
-
 }

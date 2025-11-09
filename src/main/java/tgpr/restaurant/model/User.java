@@ -163,7 +163,7 @@ public class User extends Model {
     public static User guest(){
         return GUEST;
     }
-    private static final Cart cart = new Cart();
+    private final Cart cart = new Cart();
 
     public Cart getCart() {
         return cart;

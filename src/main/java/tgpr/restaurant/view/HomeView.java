@@ -4,6 +4,7 @@ import com.googlecode.lanterna.gui2.*;
 import tgpr.restaurant.controller.HomeController;
 import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Security;
+import tgpr.restaurant.model.User;
 
 import java.util.List;
 
@@ -43,14 +44,16 @@ public class HomeView extends BasicWindow {
             Button btnLogout = new Button("Se déconnecter", controller::logout).addTo(buttons);
         }
 
-// Boutons encore non disponibles (affichent un message TODO)
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
-        new Button("Faire une commande", controller::getCreateOrderView).addTo(buttons);
+        new Button("Créer une commande", controller::getCreateOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
-// Boutons encore non disponibles (affichent un message TODO)
-        new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
-        new Button("Mon panier", controller::getMyCartView).addTo(buttons);
-        new Button("mes commandes", controller::getDisplayOrderView).addTo(buttons);
+
+        if (Security.getLoggedUserOrGuest().getRole() == User.Role.Client){
+            new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
+            new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+        }
+
+        new Button("Mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
         new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
@@ -92,4 +95,3 @@ public class HomeView extends BasicWindow {
         Global.seedData();
     }
 }
-

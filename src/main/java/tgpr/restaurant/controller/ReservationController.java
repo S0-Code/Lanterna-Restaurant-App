@@ -1,13 +1,14 @@
 package tgpr.restaurant.controller;
 
+import tgpr.framework.Controller;
 import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.ReservationView;
-import tgpr.framework.Controller;
 
 import java.time.LocalDate;
 import java.util.List;
 
 public class ReservationController extends Controller<ReservationView> {
+
     private final ReservationView view = new ReservationView(this);
 
     @Override
@@ -15,47 +16,101 @@ public class ReservationController extends Controller<ReservationView> {
         return view;
     }
 
-    public List<Reservation> getReservation() {
-        return Reservation.getAll();
+    public User getLoggedUser() {
+        return Security.getLoggedUser();
     }
 
-    public static boolean isTableAvailable(int table, String service, LocalDate date) {
-        return Reservation.isTableAvailable(table, service, date);
+    public LocalDate nowDate() {
+        return Global.getTime().toLocalDate();
     }
 
-    /**
-     * Crée une réservation.
-     * numberOfPeople : nombre de personnes
-     * clientId : id du client connecté
-     * tableId : id réel de la table (pas l'index)
-     * time : 1 => midi, sinon => soir
-     * date : date choisie
-     */
-    public void addReservation(int numberOfPeople, int clientId, int tableId, int time, LocalDate date) {
-        String dayOfWeek = date.getDayOfWeek().toString(); // ex: MONDAY -> on normalisera en lower quand on cherchera
-        String moment = (time == 1) ? "midi" : "soir";
+    public List<Table> getTablesByCapacity(int nb) {
+        return Table.getByCapacity(nb);
+    }
 
-        // récupère l'id du service ou lève une exception si introuvable
+    public boolean isTableAvailable(int tableId, int timeIndex, LocalDate date) {
+        return Reservation.isTableAvailable(tableId, timeIndex == 1 ? "soir" : "midi", date);
+    }
+
+    public boolean doesServiceExist(int timeIndex, LocalDate date) {
+        String moment = timeIndex == 1 ? "soir" : "midi";
+        int serviceId = Service.getIdByDate(moment, date.getDayOfWeek().toString());
+        return serviceId != 0;
+    }
+
+    public List<User> getClients() {
+        return User.getAll().stream().filter(u -> u.getRole() == User.Role.Client).toList();
+    }
+
+    public String formatClient(User c) {
+        return c.getLastName() + ", " + c.getFirstName();
+    }
+
+    public void addReservation(Reservation r, int numberOfPeople, int clientId, int tableId, int time, Integer employeeId, LocalDate date) {
+        String dayOfWeek = date.getDayOfWeek().toString();
+        String moment = (time == 1) ? "soir" : "midi";
         int serviceId = Service.getIdByDate(moment, dayOfWeek);
-
-        // vérifie disponibilité
-        if (!Reservation.isTableAvailable(tableId, moment, date)) {
-            throw new RuntimeException("La table n'est plus disponible pour ce service à cette date.");
+        boolean online = (employeeId == null);
+        if (r == null) {
+            r = new Reservation(numberOfPeople, clientId, tableId, serviceId, employeeId, online, date);
+        } else {
+            r.setNumberOfPeople(numberOfPeople);
+            r.setClientId(clientId);
+            r.setTableId(tableId);
+            r.setServiceId(serviceId);
+            r.setEmployeeId(employeeId);
+            r.setOnline(online);
+            r.setReservationDate(date);
         }
-
-        // crée et enregistre
-        Reservation newReservation = new Reservation(numberOfPeople, clientId, tableId, serviceId, true, date);
-        newReservation.save();
+        Reservation.setPendingReservation(r);
     }
 
-    public void logout(){
+    public void saveReservation() {
+        Reservation.getPendingReservation().save();
+        Reservation.setPendingReservationNull();
+        DisplayOrderController.goToGoodDisplayOrderView();
+    }
+
+    public void deleteReservation() {
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer votre réservation ?", "Supprimer votre réservation")) {
+            Reservation.getPendingReservation().delete();
+        }
+        Reservation.setPendingReservationNull();
+        DisplayOrderController.goToGoodDisplayOrderView();
+    }
+
+
+    // --- navigation shortcuts ---
+    public void login() {
+        view.close();
+        navigateToLogin();
+    }
+
+    public void logout() {
         Security.logout();
-        getView().close();
+        view.close();
+        navigateToHome();
+    }
+
+    public void exit() {
+        view.close();
+    }
+
+    public void navigateToLogin() {
+        navigateTo(new LoginController());
+    }
+
+    public void navigateToHome() {
         navigateTo(new HomeController());
     }
 
-    public void exit(){
-        getView().close();
-        navigateTo(new HomeController());
+    public static void goToNewReservationView() {
+        ReservationView.openFromEditFalse();
+        navigateTo(new ReservationController());
+    }
+
+    public static void goToEditReservationView() {
+        ReservationView.openFromEditTrue();
+        navigateTo(new ReservationController());
     }
 }

@@ -7,6 +7,7 @@ import tgpr.framework.Params;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -66,13 +67,13 @@ public class Service extends Model {
 
         // On recherche en comparant lower(name) et week_day exact (on normalise weekDay en lower case)
         Service s = queryOne(Service.class,
-                "select * from services where lower(name) = :time and week_day = :weekDay",
+                "select * from services where name =:time and week_day =:weekDay",
                 new Params().add("time", time == null ? null : time.toLowerCase())
                         .add("weekDay", weekDay == null ? null : weekDayFr.toLowerCase())
         );
 
         if (s == null) {
-            throw new RuntimeException("Aucun service trouvé pour le moment='" + time + "' et le jour='" + weekDay + "'");
+            return 0;
         }
         return s.getId();
     }
@@ -84,6 +85,42 @@ public class Service extends Model {
     public List<Order> getOrders() {
         return queryList(Order.class, "select * from orders where service=:id",
             new Params("id", id));
+    }
+
+    public static int getServiceIdFunctionGlobalTime(){
+
+        Service s = queryOne(Service.class,
+                "select * from services where start_time < :time and end_time > :time and week_day = :day ",
+                new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                        .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString()))
+        );
+
+        if(s == null){
+            return -1;
+        }
+
+
+        return s.id;
+    }
+    public static int getNextServiceIdFunctionGlobalTime(){
+
+        Service s = queryOne(Service.class,
+                "select * from services where start_time < :time and end_time > :time and week_day = :day ",
+                new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                        .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString()))
+        );
+
+        if(s == null){
+            s = queryOne(Service.class,
+                    "select * from services where start_time >= :time and week_day = :day ",
+                    new Params().add("time", Global.getTime().format(DateTimeFormatter.ofPattern("HH:mm:ss")))
+                            .add("day", translateWeekDayToFrench(Global.getTime().getDayOfWeek().toString())));
+            if (s ==null)
+                return -1;
+        }
+
+
+        return s.id;
     }
 
     public List<Reservation> getReservations() {
