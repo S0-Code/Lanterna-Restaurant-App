@@ -193,7 +193,7 @@ public class EditOrderController extends Controller<EditOrderView> {
 
     // === Navigation ===
     public void getDisplayOrder() {
-        navigateTo(new DisplayOrderController());
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
 
