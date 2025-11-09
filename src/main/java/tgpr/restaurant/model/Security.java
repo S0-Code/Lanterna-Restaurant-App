@@ -22,14 +22,8 @@ public class Security {
         Cart guestCart = User.guest().getCart();
         Cart userCart = user.getCart();
 
-        System.out.println("guestCart == userCart ? " + (guestCart == userCart));
-        System.out.println("guestCart items (avant): " + guestCart.getCartItems().size());
-        System.out.println("userCart items (avant): " + userCart.getCartItems().size());
-
-        // copier les items sans modifier la liste qu'on parcourt
         userCart.getCartItems().addAll(new ArrayList<>(guestCart.getCartItems()));
 
-        // vider le panier invité
         guestCart.clear();
 
         // connecter l'utilisateur
