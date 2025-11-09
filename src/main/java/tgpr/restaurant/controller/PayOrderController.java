@@ -50,7 +50,7 @@ public class PayOrderController extends Controller<PayOrderView> {
         if (order == null) throw new IllegalStateException("Commande introuvable.");
         order.setPaymentMethod(method);
         order.save();
-        navigateTo(new DisplayOrderController());
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void goBack() {
