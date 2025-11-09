@@ -153,7 +153,19 @@ public class EditOrderView extends DialogWindow {
             showConfirmation(lblTotal.getText());
         });
 
-        Button btnSupprimer = new Button("Supprimer", controller::deleteOrder);
+        Button btnSupprimer = new Button("Supprimer", () -> {
+
+            var user = tgpr.restaurant.model.Security.getLoggedUser();
+            boolean isPaid = (controller.getCurrentOrder().getPaymentMethod() != null);
+
+            if (user != null && user.getRole() == tgpr.restaurant.model.User.Role.Employee && !isPaid) {
+                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
+                return;
+            }
+
+            showCancelConfirmation(controller.getCurrentOrder());
+        });
+
         Button btnRetour = new Button("Retour", this::close);
 
         panelButtons.addComponent(btnModifier);
@@ -163,7 +175,6 @@ public class EditOrderView extends DialogWindow {
 
         setComponent(root);
     }
-
     // === POPUP quantité ===
     private void askQuantity(Product product, Table<String> orderTable, Label lblTotal) {
         BasicWindow popup = new BasicWindow("Quantité");
