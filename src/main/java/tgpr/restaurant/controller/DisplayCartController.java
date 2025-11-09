@@ -7,6 +7,7 @@ import tgpr.restaurant.view.DisplayCartView;
 
 import java.util.List;
 
+import static tgpr.restaurant.model.Security.*;
 import static tgpr.restaurant.model.Service.getNextServiceIdFunctionGlobalTime;
 import static tgpr.restaurant.model.Service.getServiceIdFunctionGlobalTime;
 
@@ -35,17 +36,30 @@ public class DisplayCartController extends Controller<DisplayCartView> {
         navigateTo(new EditCartController(article));
     }
     public void confirmCart(){
+        if (!isLogged()){
+            showMessage("Vous devez vous connecter pour passer une commande", "Connexion requise", "OK");
+            navigateTo(new LoginController());
+        }
+        else {
+            if (currentCart().getCartItems().isEmpty()){
+                showMessage("Panier vide, veuillez sélectionner au moins un article", "Paner vide", "OK");
+                navigateTo(new DisplayMenuController());
+            }
+            else {
+                if (getServiceIdFunctionGlobalTime() == -1 ){
+                    int nextService = getNextServiceIdFunctionGlobalTime();
+                    if (nextService == -1)
+                        showMessage("Plus aucun service disponible aujourd'hui", "Restaurant fermé", "OK");
+                    else
+                        saveOrder(nextService);
+                } else {
+                    saveOrder(getServiceIdFunctionGlobalTime());
 
-        if (getServiceIdFunctionGlobalTime() == -1 ){
-            int nextService = getNextServiceIdFunctionGlobalTime();
-            if (nextService == -1)
-                showMessage("Plus aucun service disponible aujourd'hui", "Restaurant fermé", "OK");
-            else
-                saveOrder(nextService);
-        } else {
-            saveOrder(getServiceIdFunctionGlobalTime());
+                }
+            }
 
         }
+
 
 
     }

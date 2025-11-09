@@ -34,7 +34,7 @@ public class ReservationView extends DialogWindow {
     private ComboBox<String> cboClient;
     private Panel calendarPanel;
     private Label lblMonth;
-    private TerminalSize calendarCell = new TerminalSize(8, 5);
+    private TerminalSize calendarCell = new TerminalSize(8, 2);
 
     // Internal state
     private final State state = new State();

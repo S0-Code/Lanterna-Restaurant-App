@@ -33,6 +33,10 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
 
+    public void navigateToPayOrder(int orderId) {
+        navigateTo(new PayOrderController(orderId));
+    }
+
 
     // Navigation
     public void getReservationView() { ReservationController.goToNewReservationView(); }
