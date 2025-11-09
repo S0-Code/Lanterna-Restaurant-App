@@ -129,22 +129,47 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         return Math.max(0, getSubtotal() - reduction);
     }
 
-    // === Création de la commande ===
+// === Création de la commande ===
     public Order createOrder(Order.PaymentMethod paymentMethod) {
         try {
-            // --- Vérifications avant création ---
-            if (selectedClient == null)
-                throw new IllegalStateException("Aucun client sélectionné !");
-            if (selectedService == null)
-                throw new IllegalStateException("Aucun service sélectionné !");
-            if (orderItems.isEmpty())
-                throw new IllegalStateException("Aucun article dans la commande !");
-            if (paymentMethod == null)
-                throw new IllegalStateException("Méthode de paiement non choisie !");
 
-            // --- Création de la commande ---
+            // Vérifications générales
+            if (selectedClient == null)
+                throw new IllegalStateException("Aucun client sélectionné.");
+            if (orderItems.isEmpty())
+                throw new IllegalStateException("La commande est vide. Veuillez ajouter au moins un produit.");
+
+            var now = Global.getTime();
+//            var currentTime = now.toLocalTime();
+//            var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().toString());
+//
+//            // Sélection du service
+//            if (!takeAway) {
+//                // Sur place → service actif obligatoire
+//                selectedService = Service.getAll().stream()
+//                        .filter(s -> s.getWeekDay() == today)
+//                        .filter(s -> !currentTime.isBefore(s.getStartTime()) && !currentTime.isAfter(s.getEndTime()))
+//                        .findFirst()
+//                        .orElseThrow(() -> new IllegalStateException("Aucun service n'est actuellement en cours. Impossible de commander sur place."));
+//            } else {
+//                // À emporter → service à venir aujourd’hui
+//                selectedService = Service.getAll().stream()
+//                        .filter(s -> s.getWeekDay() == today)
+//                        .filter(s -> currentTime.isBefore(s.getStartTime()))
+//                        .findFirst()
+//                        .orElseThrow(() -> new IllegalStateException("Aucun service à venir aujourd'hui pour une commande à emporter."));
+//            }
+
+            // Capacité table (sur place uniquement)
+            if (!takeAway && selectedTable != null && numberOfPeople > selectedTable.getCapacity()) {
+                throw new IllegalStateException(
+                        "La table choisie ne peut accueillir que " + selectedTable.getCapacity() + " personnes."
+                );
+            }
+
+            // Création
             Order order = new Order();
-            order.setOrderDate(Global.getTime().toLocalDate());
+            order.setOrderDate(now.toLocalDate());
             order.setClientId(selectedClient.getId());
             order.setTableId(selectedTable != null ? selectedTable.getId() : null);
             order.setTakeAway(takeAway);
@@ -154,32 +179,27 @@ public class CreateOrderController extends Controller<CreateOrderView> {
             order.setReservationId(null);
             order.setEffectivePeopleCount(numberOfPeople);
             order.setDiscount(reduction);
+
+            //  ICI → paiement peut être NULL
             order.setPaymentMethod(paymentMethod);
 
-            // --- Sauvegarde ---
-            System.out.println("➡️ Enregistrement de la commande...");
             order.save();
-            System.out.println("✅ Commande enregistrée avec ID : " + order.getId());
 
-            // --- Enregistrement des articles ---
+            // Enregistrement des articles
             for (OrderItem item : orderItems) {
                 item.setOrderId(order.getId());
                 item.save();
-                System.out.printf("   ➕ Article ajouté : %s x%d (%.2f €)%n",
-                        item.getProduct().getName(),
-                        item.getQuantity(),
-                        item.getPrice());
             }
 
-            System.out.println("💾 Commande complète enregistrée avec succès !");
             return order;
 
         } catch (Exception e) {
-            System.err.println("❌ Erreur lors de la création de la commande : " + e.getMessage());
-            e.printStackTrace();
+            System.err.println("Erreur lors de la création de la commande : " + e.getMessage());
             return null;
         }
     }
+
+
 
 
     @Override
@@ -188,23 +208,19 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     }
 
     public void getDisplayOrder() {
-        navigateTo(new  DisplayOrderController());
+        getView().close();
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void getHomeView() {
         navigateTo(new HomeController());
     }
-    public void openPaymentView() {
-        navigateTo(new PayOrderController(this));
-    }
+
 
     public boolean isTakeAway() {
         return takeAway;
     }
 
-    public LocalDateTime formatDate() {
-        return Global.getTime();
-    }
 
     public List<OrderItem> getOrderItems() {
         return orderItems;

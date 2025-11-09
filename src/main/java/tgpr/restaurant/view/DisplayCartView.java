@@ -13,7 +13,6 @@ import static tgpr.restaurant.model.Security.isLogged;
 public class DisplayCartView extends DialogWindow {
     private final DisplayCartController controller;
     private ActionListBox articles;
-    private Panel buttons;
 
 
     public DisplayCartView(DisplayCartController controller) {
@@ -47,12 +46,11 @@ public class DisplayCartView extends DialogWindow {
         new EmptySpace().addTo(panel);
         new EmptySpace().addTo(panel);
 
-        buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
+        Panel buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
 
         new Button("Vider le panier", this::clear).addTo(buttons);
         new Button("Retour", controller::back).addTo(buttons);
-        if(Security.isLogged())
-            buttons.addComponent(new Button("Valider", controller::confirmCart).addTo(buttons));
+        buttons.addComponent(new Button("Valider", controller::confirmCart).addTo(buttons));
 
 
 

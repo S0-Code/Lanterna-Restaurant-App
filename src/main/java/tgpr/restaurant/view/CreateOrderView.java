@@ -3,19 +3,21 @@ package tgpr.restaurant.view;
 import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.gui2.*;
+import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import com.googlecode.lanterna.gui2.table.Table;
 import tgpr.framework.*;
 import tgpr.restaurant.controller.CreateOrderController;
+import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.Product;
 
-public class CreateOrderView extends BasicWindow {
+public class CreateOrderView extends DialogWindow {
 
     private final CreateOrderController controller;
 
     public CreateOrderView(CreateOrderController controller) {
+        super("Créer une commande - Date : " + Global.getFormattedTime());
         this.controller = controller;
-        setTitle("Créer une commande");
 
         // --- Fond principal ---
         Panel background = new Panel(new BorderLayout());
@@ -23,7 +25,7 @@ public class CreateOrderView extends BasicWindow {
 
         // --- Contenu principal ---
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
-        root.setPreferredSize(new TerminalSize(100, 34));
+        root.setPreferredSize(new TerminalSize(100, 25));
         root.withBorder(Borders.singleLine("Nouvelle commande"));
         background.addComponent(root, BorderLayout.Location.CENTER);
 
@@ -56,7 +58,7 @@ public class CreateOrderView extends BasicWindow {
         CheckBox chkTakeAway = new CheckBox();
         panelInfos.addComponent(chkTakeAway);
 
-// 👉 Quand on coche "À emporter", on désactive la sélection de table
+//  Quand on coche "À emporter", on désactive la sélection de table
         chkTakeAway.addListener((checked) -> {
             if (checked) {
                 cbTable.setSelectedItem(null);   // vide la sélection
@@ -78,6 +80,33 @@ public class CreateOrderView extends BasicWindow {
         panelInfos.addComponent(txtReduction);
 
         root.addComponent(panelInfos);
+
+        // Gestion : à emporter = pas de table + nb personnes inutile
+        chkTakeAway.addListener((checked) -> {
+
+            if (checked) {
+                // Désactive table
+                cbTable.setSelectedItem(null);
+                cbTable.setEnabled(false);
+                controller.setTableByIndex(-1);
+
+                // Désactive nombre de personnes
+                txtPeople.setText("0");
+                txtPeople.setEnabled(false);
+
+            } else {
+                cbTable.setEnabled(true);
+                txtPeople.setEnabled(true);
+
+                // Si réactivation → valeur par défaut
+                if (txtPeople.getText().trim().equals("0")) {
+                    txtPeople.setText("1");
+                }
+            }
+
+            // Informer le controller
+            controller.setTakeAway(checked);
+        });
 
         // === Produits disponibles ===
         root.addComponent(new EmptySpace());
@@ -119,28 +148,72 @@ public class CreateOrderView extends BasicWindow {
         root.addComponent(new EmptySpace());
         Panel panelButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
 
+//        Button btnCommander = new Button("Commander", () -> {
+//            if (cbClient.getSelectedIndex() < 0 || cbService.getSelectedIndex() < 0) {
+//                showPopup("Erreur", "Veuillez sélectionner au moins un client et un service.");
+//                return;
+//            }
+//
+//            controller.setClientByIndex(cbClient.getSelectedIndex());
+//            controller.setTableByIndex(cbTable.getSelectedIndex());
+//            controller.setServiceByIndex(cbService.getSelectedIndex());
+//            controller.setTakeAway(chkTakeAway.isChecked());
+//            controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+//
+//
+//            showConfirmation(lblTotal.getText());
+//        });
         Button btnCommander = new Button("Commander", () -> {
+
+            // Sélection client + service obligatoire
             if (cbClient.getSelectedIndex() < 0 || cbService.getSelectedIndex() < 0) {
-                showPopup("Erreur", "Veuillez sélectionner au moins un client et un service.");
+                showInfoPopup("Erreur", "Veuillez sélectionner un client et un service.");
                 return;
             }
 
             controller.setClientByIndex(cbClient.getSelectedIndex());
-            controller.setTableByIndex(cbTable.getSelectedIndex());
             controller.setServiceByIndex(cbService.getSelectedIndex());
             controller.setTakeAway(chkTakeAway.isChecked());
-            controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
 
-            // ⚠️ Vérifie que le total n'est pas à 0
-            if (controller.getTotal() <= 0) {
-                showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
+            // Nombre de personnes
+            try {
+                controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+            } catch (NumberFormatException e) {
+                showInfoPopup("Erreur", "Le nombre de personnes doit être un nombre entier.");
                 return;
             }
+
+            // Commande sur place → table obligatoire
+            if (!chkTakeAway.isChecked()) {
+                if (cbTable.getSelectedIndex() < 0) {
+                    showInfoPopup("Erreur", "Veuillez sélectionner une table pour une commande sur place.");
+                    return;
+                }
+
+                controller.setTableByIndex(cbTable.getSelectedIndex());
+
+                // Vérification capacité table → cohérence avec le contrôleur
+                if (controller.getSelectedTable() != null &&
+                        controller.getNumberOfPeople() > controller.getSelectedTable().getCapacity()) {
+                    showInfoPopup("Erreur", "La table sélectionnée ne peut pas accueillir " +
+                            controller.getNumberOfPeople() + " personne(s).");
+                    return;
+                }
+            } else {
+                controller.setTableByIndex(-1); // aucune table
+            }
+
+            // PAS de vérification si sur place → commande vide autorisée Mais pas emporté.
+//            if (!chkTakeAway.isChecked() && controller.getTotal() <= 0) {
+//                showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
+//                return;
+//            }
 
             showConfirmation(lblTotal.getText());
         });
 
-        Button btnAnnuler = new Button("Annuler", controller::getHomeView);
+
+        Button btnAnnuler = new Button("Annuler", controller::getDisplayOrder);
 
         panelButtons.addComponent(btnCommander);
         panelButtons.addComponent(btnAnnuler);
@@ -200,19 +273,26 @@ public class CreateOrderView extends BasicWindow {
         String client = controller.getSelectedClient() != null
                 ? controller.formatClient(controller.getSelectedClient())
                 : "-";
-        String table = controller.getSelectedTable() != null
-                ? controller.formatTable(controller.getSelectedTable())
-                : "-";
+//        String table = controller.getSelectedTable() != null
+//                ? controller.formatTable(controller.getSelectedTable())
+//                : "-";
+        String table = controller.isTakeAway()
+                ? "(À emporter)"
+                : (controller.getSelectedTable() != null ? controller.formatTable(controller.getSelectedTable()) : "-");
+
         String service = controller.getSelectedService() != null
                 ? controller.formatService(controller.getSelectedService())
                 : "-";
-        int people = controller.getNumberOfPeople();
+//        int people = controller.getNumberOfPeople();
+        int people = controller.isTakeAway() ? 0 : controller.getNumberOfPeople();
 
         // Affichage des infos de la commande
         panel.addComponent(new Label("Client : " + client));
         panel.addComponent(new Label("Table : " + table));
         panel.addComponent(new Label("Service : " + service));
-        panel.addComponent(new Label("Personnes effectives : " + people));
+        if (!controller.isTakeAway()){
+            panel.addComponent(new Label("Personnes effectives : " + people));
+        }
 
         panel.addComponent(new EmptySpace());
         panel.addComponent(new Label(summaryText)); // Sous-total, réduction, total
@@ -220,7 +300,8 @@ public class CreateOrderView extends BasicWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.openPaymentView();
+            controller.createOrder(null); // paiement = null
+            controller.getDisplayOrder(); // afficher récap commande
             popup.close();
 
         }));
