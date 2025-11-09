@@ -53,7 +53,7 @@ public class ReservationView extends DialogWindow {
     public ReservationView(ReservationController controller) {
         super("Réserver une table");
         this.controller = controller;
-        setHints(List.of(Hint.EXPANDED));
+        setHints(List.of(Hint.CENTERED));
 
         state.loggedUser = controller.getLoggedUser();
         LocalDate now = controller.nowDate();
@@ -61,7 +61,7 @@ public class ReservationView extends DialogWindow {
         state.selectedDate = now;
 
         // Création UI
-        setComponent(createRootPanel());
+        setComponent(createRootPanel().setPreferredSize(new TerminalSize(60,30)));
 
         // Pré-remplir si pendingReservation existe
         Reservation pending = Reservation.getPendingReservation();
@@ -136,6 +136,8 @@ public class ReservationView extends DialogWindow {
         txtNombrePersonnes.setPreferredSize(new TerminalSize(10, 1));
         txtNombrePersonnes.setTextChangeListener(this::onNbPersonnesChanged);
         formPanel.addComponent(txtNombrePersonnes);
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
 
         // Service
         formPanel.addComponent(new Label("Service :"));
@@ -143,6 +145,9 @@ public class ReservationView extends DialogWindow {
         cboService.setPreferredSize(new TerminalSize(10, 1));
         cboService.addListener(this::onServiceChanged);
         formPanel.addComponent(cboService);
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
+
 
         // Table
         formPanel.addComponent(new Label("Table assignée :"));
@@ -150,6 +155,8 @@ public class ReservationView extends DialogWindow {
         cboTable.setPreferredSize(new TerminalSize(15, 1));
         cboTable.addListener(this::onTableChanged);
         formPanel.addComponent(cboTable);
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
 
         return formPanel;
     }
