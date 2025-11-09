@@ -104,6 +104,7 @@ public class ReservationController extends Controller<ReservationView> {
     }
 
     public void exit() {
+        Reservation.setPendingReservationNull();
         view.close();
     }
 

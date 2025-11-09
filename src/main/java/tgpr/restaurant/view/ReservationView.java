@@ -33,7 +33,6 @@ public class ReservationView extends DialogWindow {
     // UI Components
     private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
-    // private ComboBox<String> cboTable; // supprimé
     private ComboBox<String> cboClient;
     private Panel calendarPanel;
     private Label lblMonth;
@@ -187,6 +186,7 @@ public class ReservationView extends DialogWindow {
         header.addComponent(btnNext);
 
         container.addComponent(header);
+        container.addComponent(new EmptySpace());
 
         // Jours de la semaine
         var daysName = new Panel(new GridLayout(7));
@@ -326,6 +326,19 @@ public class ReservationView extends DialogWindow {
     // --- Confirm Reservation ---
 
     private void onConfirmReservation() {
+        // vérifier que nb personnes est un entier
+        String txt = txtNombrePersonnes.getText().trim();
+        int nb;
+        try {
+            nb = Integer.parseInt(txt);
+        } catch (NumberFormatException e) {
+            MessageDialog.showMessageDialog(getTextGUI(),
+                    "Erreur",
+                    "Nombre de personnes invalide",
+                    MessageDialogButton.OK);
+            return;
+        }
+
         // verification table auto assignée
         if (state.selectedTable == null) {
             // afficher message d'erreur simple
