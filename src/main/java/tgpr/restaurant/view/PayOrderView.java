@@ -110,6 +110,6 @@ public class PayOrderView extends DialogWindow {
         panel.addComponent(new Button("OK", popup::close));
         popup.setComponent(panel);
         popup.setHints(java.util.List.of(Window.Hint.CENTERED));
-        this.getTextGUI().addWindowAndWait(popup);
+//        this.getTextGUI().addWindowAndWait(popup);
     }
 }

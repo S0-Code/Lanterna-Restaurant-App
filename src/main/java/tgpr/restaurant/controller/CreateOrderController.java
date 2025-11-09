@@ -208,7 +208,8 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     }
 
     public void getDisplayOrder() {
-        navigateTo(new DisplayOrderEmployeeController());
+        getView().close();
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void getHomeView() {
