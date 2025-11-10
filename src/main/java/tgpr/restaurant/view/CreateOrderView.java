@@ -83,6 +83,17 @@ public class CreateOrderView extends DialogWindow {
         TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()));
         panelInfos.addComponent(txtReduction);
 
+        txtReduction.setTextChangeListener((newText, changedAction) -> {
+            try {
+                double newReduction = Double.parseDouble(newText);
+                controller.setReduction(newReduction);
+                refreshOrderDisplay();
+
+            } catch (NumberFormatException e) {
+                // Ignore les saisies partielles/invalides. La validation complète se fera au clic du bouton.
+            }
+        });
+
         root.addComponent(panelInfos);
 
         // Gestion : à emporter = pas de table + nb personnes inutile
