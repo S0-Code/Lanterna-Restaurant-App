@@ -1,10 +1,7 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.restaurant.model.Order;
-import tgpr.restaurant.model.Reservation;
-import tgpr.restaurant.model.User;
-import tgpr.restaurant.model.Security;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.DisplayOrderEmployeeView;
 import tgpr.restaurant.view.ReservationView;
 import tgpr.restaurant.controller.DisplayMenuController;
@@ -53,6 +50,19 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
 
     /** Ouvre la vue du panier */
     public void getCreateOrderView() {
+        // Vérification ouverture restaurant
+        boolean isOpen = Global.isRestaurantOpenNow();
+        String heureDebug = Global.getFormattedTime();
+        if (!isOpen) {
+            showError(
+                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
+                            "\n",
+                    "Restaurant fermé"
+            );
+            return;
+        }
+
+        // Navigation OK
         navigateTo(new CreateOrderController());
     }
 
