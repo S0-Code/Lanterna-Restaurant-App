@@ -4,14 +4,13 @@ import tgpr.framework.Controller;
 import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.CreateOrderView;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CreateOrderController extends Controller<CreateOrderView> {
 
     private final List<OrderItem> orderItems = new ArrayList<>();
-    private double reduction = 5.0; // valeur par défaut
+    private double reduction = 0.0; // valeur par défaut
     private User selectedClient;
     private Table selectedTable;
     private Service selectedService;
@@ -78,7 +77,14 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void setNumberOfPeople(int count) {
         this.numberOfPeople = count;
     }
-
+    public void setReduction(double reduction) {
+        // Ajout d'une validation simple pour éviter les réductions négatives
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
     public double getReduction() {
         return reduction;
     }
