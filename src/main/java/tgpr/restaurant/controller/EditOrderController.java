@@ -123,6 +123,13 @@ public class EditOrderController extends Controller<EditOrderView> {
         this.numberOfPeople = count;
     }
 
+    public void setReduction(double reduction) {
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
     // === Gestion des produits ===
     public void addProduct(Product product, int quantity) {
         var existing = orderItems.stream()

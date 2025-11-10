@@ -87,9 +87,19 @@ public class EditOrderView extends DialogWindow {
 
         // --- Réduction ---
         panelInfos.addComponent(new Label("Réduction (€) :"));
-        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()))
-                .setReadOnly(true);
+        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()));
         panelInfos.addComponent(txtReduction);
+
+        txtReduction.setTextChangeListener((newText, changedAction) -> {
+            try {
+                double newReduction = Double.parseDouble(newText);
+                controller.setReduction(newReduction);
+                refreshOrderDisplay();
+
+            } catch (NumberFormatException e) {
+                // Ignore les saisies partielles/invalides. La validation complète se fera au clic du bouton.
+            }
+        });
 
         root.addComponent(panelInfos);
 
@@ -151,11 +161,28 @@ public class EditOrderView extends DialogWindow {
         Panel panelButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
 
         Button btnModifier = new Button("Modifier la commande", () -> {
-            controller.setClientByIndex(cbClient.getSelectedIndex());
-            controller.setTableByIndex(cbTable.getSelectedIndex());
-            controller.setServiceByIndex(cbService.getSelectedIndex());
-            controller.setTakeAway(chkTakeAway.isChecked());
-            controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+
+            // Tenter de mettre à jour les données du contrôleur
+            try {
+                controller.setClientByIndex(cbClient.getSelectedIndex());
+                controller.setTableByIndex(cbTable.getSelectedIndex());
+                controller.setServiceByIndex(cbService.getSelectedIndex());
+                controller.setTakeAway(chkTakeAway.isChecked());
+
+                // Gérer l'erreur de conversion de txtPeople et AJOUTER la réduction
+                controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+
+                // AJOUT : Lire la réduction
+                controller.setReduction(Double.parseDouble(txtReduction.getText()));
+
+            } catch (NumberFormatException e) {
+                showError("Erreur de saisie", "Le nombre de personnes et la réduction doivent être des nombres valides.");
+                return;
+            } catch (Exception e) {
+                // Attrape toutes autres erreurs inattendues ici (très improbable)
+                showError("Erreur", "Une erreur inattendue est survenue: " + e.getMessage());
+                return;
+            }
 
             if (controller.getTotal() <= 0) {
                 showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
