@@ -123,6 +123,13 @@ public class EditOrderController extends Controller<EditOrderView> {
         this.numberOfPeople = count;
     }
 
+    public void setReduction(double reduction) {
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
     // === Gestion des produits ===
     public void addProduct(Product product, int quantity) {
         var existing = orderItems.stream()
@@ -186,6 +193,11 @@ public class EditOrderController extends Controller<EditOrderView> {
         try {
             if (!Security.hasRole(User.Role.Employee, User.Role.Boss)) {
                 throw new SecurityException("Vous n’avez pas les droits pour modifier une commande.");
+            }
+
+            // AJOUT DE LA RÈGLE D'ACCÈS : Interdire la modification si la commande est payée.
+            if (currentOrder.getPaymentMethod() != null) {
+                throw new SecurityException("Cette commande a déjà été payée et ne peut pas être modifiée.");
             }
 
             // Validation de base
@@ -260,12 +272,10 @@ public class EditOrderController extends Controller<EditOrderView> {
         boolean isPaid = (currentOrder.getPaymentMethod() != null);
 
         // Vérification des droits
-        if (user.getRole() == User.Role.Employee && !isPaid) {
-            showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
-            return;
+        if ( isPaid) {
+            showError("Accès refusé", "Une commande payée ne paut pas être supprimée.");
         }
 
-        // Ici → Employé (commande payée) ou Patron → OK
     }
 
 
