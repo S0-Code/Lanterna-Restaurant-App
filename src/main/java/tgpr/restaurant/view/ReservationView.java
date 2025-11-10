@@ -55,7 +55,7 @@ public class ReservationView extends DialogWindow {
     }
 
     public ReservationView(ReservationController controller) {
-        super("Réserver une table");
+        super((openFromEdit) ? "Editer une réservation" : "Réserver une table");
         this.controller = controller;
         setHints(List.of(Hint.CENTERED));
 
@@ -103,6 +103,12 @@ public class ReservationView extends DialogWindow {
             ));
             panel.addComponent(new EmptySpace());
         }
+
+        if(openFromEdit){
+            panel.addComponent(createEditReservationHeaderPanel());
+            panel.addComponent(new EmptySpace());
+        }
+
 
         // --- Formulaire ---
         panel.addComponent(createFormPanel());
@@ -204,6 +210,20 @@ public class ReservationView extends DialogWindow {
         container.addComponent(calendarPanel);
 
         return container;
+    }
+
+    private Panel createEditReservationHeaderPanel() {
+        Reservation r = Reservation.getPendingReservation(); // on prend celle en cours
+
+        Panel p = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        p.addComponent(new Label("Réservation à modifier :"));
+        p.addComponent(new Label("Table: Table " + r.getTableId() + " (" + r.getTable().getCapacity() + "p)"));
+        p.addComponent(new Label("Date actuelle: " + r.getReservationDate()));
+        p.addComponent(new Label("Service actuel: " + (r.getServiceId()==1 ? "Midi" : "Soir")));
+
+        p.addComponent(new EmptySpace());
+        return p;
     }
 
     private Panel createNewReservationFooterPanel() {
