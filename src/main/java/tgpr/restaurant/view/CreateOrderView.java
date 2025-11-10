@@ -215,10 +215,10 @@ public class CreateOrderView extends DialogWindow {
             }
 
             // PAS de vérification si sur place → commande vide autorisée Mais pas emporté.
-//            if (!chkTakeAway.isChecked() && controller.getTotal() <= 0) {
-//                showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
-//                return;
-//            }
+            if (chkTakeAway.isChecked() && controller.getTotal() <= 0) {
+                showInfoPopup("Erreur", "Une commande à emporté ne peut pas être vide. Veuillez ajouter au moins un produit.");
+                return;
+            }
 
             showConfirmation(lblTotal.getText());
         });

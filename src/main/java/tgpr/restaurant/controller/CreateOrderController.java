@@ -164,8 +164,8 @@ public class CreateOrderController extends Controller<CreateOrderView> {
             // Vérifications générales
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné.");
-            if (orderItems.isEmpty())
-                throw new IllegalStateException("La commande est vide. Veuillez ajouter au moins un produit.");
+            if (isTakeAway() && orderItems.isEmpty())
+                throw new IllegalStateException("Une commande à emporter doit contenir au moins un article.");
 
             var now = Global.getTime();
 //            var currentTime = now.toLocalTime();
