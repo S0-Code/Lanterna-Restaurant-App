@@ -28,6 +28,17 @@ public class ReservationController extends Controller<ReservationView> {
         return Table.getByCapacity(nb);
     }
 
+    public Table findFirstAvailableTable(int nbPersonnes, int serviceIndex, LocalDate date) {
+        List<Table> tables = getTablesByCapacity(nbPersonnes);
+        if (tables == null || tables.isEmpty()) return null;
+        for (Table t : tables) {
+            if (Reservation.isTableAvailable(t.getId(), serviceIndex == 1 ? "soir" : "midi", date)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
     public boolean isTableAvailable(int tableId, int timeIndex, LocalDate date) {
         return Reservation.isTableAvailable(tableId, timeIndex == 1 ? "soir" : "midi", date);
     }
@@ -68,14 +79,15 @@ public class ReservationController extends Controller<ReservationView> {
     public void saveReservation() {
         Reservation.getPendingReservation().save();
         Reservation.setPendingReservationNull();
-        getView().close();
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void deleteReservation() {
         if (askConfirmation("Etes-vous sûr de vouloir supprimer votre réservation ?", "Supprimer votre réservation")) {
             Reservation.getPendingReservation().delete();
         }
-        getView().close();
+        Reservation.setPendingReservationNull();
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
 
@@ -92,6 +104,7 @@ public class ReservationController extends Controller<ReservationView> {
     }
 
     public void exit() {
+        Reservation.setPendingReservationNull();
         view.close();
     }
 

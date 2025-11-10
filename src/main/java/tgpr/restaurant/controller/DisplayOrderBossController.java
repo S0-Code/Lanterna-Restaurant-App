@@ -1,9 +1,7 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.restaurant.model.Order;
-import tgpr.restaurant.model.Reservation;
-import tgpr.restaurant.model.Security;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.DisplayOrderBossView;
 import tgpr.restaurant.controller.DisplayMenuController;
 import tgpr.restaurant.controller.DisplayCartController;
@@ -33,11 +31,32 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         ReservationController.goToEditReservationView(); // ouvre la vue réservation chargée avec la réservation pendante
     }
 
+    public void navigateToPayOrder(int orderId) {
+        navigateTo(new PayOrderController(orderId));
+    }
+
 
     // Navigation
     public void getReservationView() { ReservationController.goToNewReservationView(); }
     public void getMenuView() { navigateTo(new DisplayMenuController()); }
-    public void getCreateOrderView() { navigateTo(new CreateOrderController()); }
+    public void getCreateOrderView() {
+
+        // Vérification ouverture restaurant
+        boolean isOpen = Global.isRestaurantOpenNow();
+        String heureDebug = Global.getFormattedTime();
+        if (!isOpen) {
+            showError(
+                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
+                            "\n",
+                    "Restaurant fermé"
+            );
+            return;
+        }
+
+        // Navigation OK
+        navigateTo(new CreateOrderController());
+    }
+
     public void getTableView() { navigateTo(new DisplayCartController()); }
     public void getPanierView() { navigateTo(new DisplayCartController()); }
     public void backToHome() { navigateTo(new HomeController()); }

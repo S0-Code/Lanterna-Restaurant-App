@@ -138,22 +138,28 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                             selectedIndex >= displayedOrders.size()) return Result.UNHANDLED;
                     Order selected = displayedOrders.get(selectedIndex);
 
-                    // Tableau des actions possibles
-                    String[] actions = {
-                            "Éditer la commande",
-                            "Enregistrer le paiement",
-                            "Voir les détails",
-                            "Annuler la commande"
-                    };
+                    // Choix des actions selon l'état de paiement
+                    String[] actions;
+                    if (selected.getPaymentMethod() != null) {
+                        // Commande déjà payée : on ne propose que "Voir les détails"
+                        actions = new String[] { "Voir les détails" };
+                    } else {
+                        // Commande non payée : toutes les actions standards
+                        actions = new String[] {
+                                "Éditer la commande",
+                                "Enregistrer le paiement",
+                                "Voir les détails",
+                                "Annuler la commande"
+                        };
+                    }
 
-                    // Ouvre le menu et récupère la chaîne choisie
+                    // Affiche le menu d'action contextuel pour la commande
                     String result = ListSelectDialog.showDialog(
-                            DisplayOrderEmployeeView.this.getTextGUI(),
+                            (WindowBasedTextGUI) this.getTextGUI(),
                             "Action sur la commande",
                             "Que voulez-vous faire avec cette commande ?",
                             actions
                     );
-                    // par défaut, -1 = annulé
                     int choix = -1;
                     if (result != null) {
                         for (int i = 0; i < actions.length; i++) {
@@ -164,62 +170,73 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                         }
                     }
 
-                    // TRAITEMENT INDEX
-                    if (choix == 0) {
-                        // Éditer la commande
+                    // Traite l’action choisie par l'utilisateur
+                    if (actions.length == 1 && choix == 0) {
+                        // Cas où la commande est payée : seul "Voir les détails" est proposé
+                        afficherDetailsCommande(selected);
+                    } else if (choix == 0) {
+                        // Éditer la commande (cas impayé)
                         controller.navigateToEditOrder(selected.getId());
                     } else if (choix == 1) {
-                        // Enregistrer le paiement (à adapter selon ton workflow)
-                        MessageDialog.showMessageDialog(
-                                DisplayOrderEmployeeView.this.getTextGUI(),
-                                "Paiement",
-                                "Fonctionnalité à implémenter.",
-                                MessageDialogButton.OK
-                        );
+                        // Enregistrer le paiement
+                        controller.navigateToPayOrder(selected.getId());
                     } else if (choix == 2) {
-                        // Voir les détails
-                        StringBuilder details = new StringBuilder();
-                        details.append("Détails de la commande:\n\n")
-                                .append("Client: ")
-                                .append(selected.getClient().getFirstName()).append(" ").append(selected.getClient().getLastName()).append("\n")
-                                .append("Date: ").append(selected.getOrderDate()).append("\n")
-                                .append("Table: ").append(selected.getTable() != null ? "Table " + selected.getTableId() + " (" + selected.getTable().getCapacity() + "p)" : "-").append("\n")
-                                .append("Service: ").append(selected.getService() != null ? selected.getService().getName() : "-").append("\n")
-                                .append("Personnes effectives: ").append(selected.getEffectivePeopleCount()).append("\n")
-                                .append("Type: ").append(selected.getTakeAway() ? "À emporter" : "Sur place").append("\n")
-                                .append("En ligne: ").append(selected.getOnline() ? "Oui" : "Non").append("\n\nArticles:\n");
-                        double sousTotal = 0.0;
-                        for (OrderItem item : selected.getOrderItems()) {
-                            Product p = item.getProduct();
-                            double totalItem = item.getQuantity() * item.getPrice();
-                            sousTotal += totalItem;
-                            details.append("- ").append(p != null ? p.getName() : "Inconnu")
-                                    .append(" x").append(item.getQuantity())
-                                    .append(" = ").append(String.format("%.2f", totalItem)).append(" €\n");
-                        }
-                        details.append("\nSous-total: ").append(String.format("%.2f", sousTotal)).append(" €\n");
-                        double remise = selected.getDiscount() != null ? selected.getDiscount() : 0.0;
-                        if (remise > 0)
-                            details.append("Remise: -").append(String.format("%.2f", remise)).append(" €\n");
-                        double total = sousTotal - remise;
-                        details.append("Montant total: ").append(String.format("%.2f", total)).append(" €\n");
-                        details.append("Paiement: ").append(selected.getPaymentMethod() != null ? selected.getPaymentMethod().name() : "En cours");
-
-                        MessageDialog.showMessageDialog(
-                                DisplayOrderEmployeeView.this.getTextGUI(),
-                                "Détails de la commande",
-                                details.toString(),
-                                MessageDialogButton.OK
-                        );
+                        // Voir les détails (option complète)
+                        afficherDetailsCommande(selected);
                     } else if (choix == 3) {
-                        // Annuler la commande (ouvrir l'édition qui proposera la suppression)
+                        // Annuler la commande (ouvre l'édition pour suppression ou modif)
                         controller.navigateToEditOrder(selected.getId());
                     }
-                    // Si annulé : choix == -1, ne rien faire
                     return Result.HANDLED;
                 }
                 return super.handleKeyStroke(keyStroke);
             }
+
+            /**
+             * Affiche les détails complets de la commande dans une boîte de dialogue.
+             */
+            private void afficherDetailsCommande(Order selected) {
+                StringBuilder details = new StringBuilder();
+                details.append("Détails de la commande:\n\n");
+                details.append("Client: ")
+                        .append(selected.getClient().getFirstName()).append(" ")
+                        .append(selected.getClient().getLastName()).append("\n");
+                details.append("Date: ").append(selected.getOrderDate()).append("\n");
+                details.append("Table: ").append(selected.getTable() != null ?
+                        "Table " + selected.getTableId() + " (" + selected.getTable().getCapacity() + "p)" : "-").append("\n");
+                details.append("Service: ").append(selected.getService() != null ?
+                        selected.getService().getName() : "-").append("\n");
+                details.append("Personnes effectives: ").append(selected.getEffectivePeopleCount()).append("\n");
+                details.append("Type: ").append(selected.getTakeAway() ? "À emporter" : "Sur place").append("\n");
+                details.append("En ligne: ").append(selected.getOnline() ? "Oui" : "Non").append("\n");
+                details.append("\nArticles:\n");
+                double sousTotal = 0.0;
+                for (OrderItem item : selected.getOrderItems()) {
+                    Product p = item.getProduct();
+                    double totalItem = item.getQuantity() * item.getPrice();
+                    sousTotal += totalItem;
+                    details.append("- ").append(p != null ? p.getName() : "Inconnu")
+                            .append(" x").append(item.getQuantity())
+                            .append(" = ").append(String.format("%.2f", totalItem)).append(" €\n");
+                }
+                details.append("\nSous-total: ").append(String.format("%.2f", sousTotal)).append(" €\n");
+                double remise = selected.getDiscount() != null ? selected.getDiscount() : 0.0;
+                if (remise > 0)
+                    details.append("Remise: -").append(String.format("%.2f", remise)).append(" €\n");
+                double total = sousTotal - remise;
+                details.append("Montant total: ").append(String.format("%.2f", total)).append(" €\n");
+                details.append("Paiement: ").append(selected.getPaymentMethod() != null ?
+                        selected.getPaymentMethod().name() : "En cours");
+
+                // Affiche la boîte de dialogue avec les détails
+                MessageDialog.showMessageDialog(
+                        (WindowBasedTextGUI) getTextGUI(),
+                        "Détails de la commande",
+                        details.toString(),
+                        MessageDialogButton.OK
+                );
+            }
+
         };
 
         commandesTable.setPreferredSize(new TerminalSize(105, 15));
@@ -295,6 +312,19 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                     : (o.getTableId() != null ? "table " + o.getTableId() : "-");
             String serviceNom = (o.getService() != null && o.getService().getName() != null)
                     ? o.getService().getName() : "-";
+
+            // --- Correctif : Calcul du montant ---
+            double sousTotal = 0.0;
+            List<OrderItem> items = o.getOrderItems();
+            if (items != null) {
+                for (OrderItem item : items) {
+                    sousTotal += item.getQuantity() * item.getPrice();
+                }
+            }
+            double remise = o.getDiscount() != null ? o.getDiscount() : 0.0;
+            double total = sousTotal - remise;
+            String montantAffichage = String.format("%.2f €", total);
+
             commandesTable.getTableModel().addRow(
                     clientFull,
                     o.getOrderDate() != null ? o.getOrderDate().toString() : "-",
@@ -303,10 +333,11 @@ public class DisplayOrderEmployeeView extends BasicWindow {
                     String.valueOf(o.getEffectivePeopleCount()),
                     o.getTakeAway() ? "À emporter" : "Sur place",
                     o.getOnline() ? "oui" : "non",
-                    o.getDiscount() != null ? o.getDiscount().toString() : "-",
+                    montantAffichage, // <--- METTRE LE MONTANT CORRECT ICI AU LIEU DE LA REMISE
                     o.getPaymentMethod() != null ? o.getPaymentMethod().name() : "-"
             );
             displayedOrders.add(o);
         }
+
     }
 }

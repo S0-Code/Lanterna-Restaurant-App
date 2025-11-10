@@ -264,12 +264,26 @@ public class DisplayOrderView extends BasicWindow {
         for (Order o : orders) {
             if (afficherToutesCommandes || o.getPaymentMethod() == null) {
                 displayedOrders.add(o);
+
+                // --- Calcul du montant réel ---
+                double sousTotal = 0.0;
+                List<OrderItem> items = o.getOrderItems();
+                if (items != null) {
+                    for (OrderItem item : items) {
+                        sousTotal += item.getQuantity() * item.getPrice();
+                    }
+                }
+                double remise = o.getDiscount() != null ? o.getDiscount() : 0.0;
+                double total = sousTotal - remise;
+                String montantAffichage = String.format("%.2f €", total);
+
                 String tableAffichage = (o.getTable() != null && o.getTable().getCapacity() != 0)
                         ? "table " + o.getTableId() + " (" + o.getTable().getCapacity() + " pers.)"
                         : (o.getTableId() != null ? "table " + o.getTableId() : "-");
                 String serviceNom = (o.getService() != null && o.getService().getName() != null)
                         ? o.getService().getName()
                         : "-";
+
                 commandesTable.getTableModel().addRow(
                         o.getOrderDate() != null ? o.getOrderDate().toString() : "-",
                         tableAffichage,
@@ -277,10 +291,11 @@ public class DisplayOrderView extends BasicWindow {
                         String.valueOf(o.getEffectivePeopleCount()),
                         o.getTakeAway() ? "À emporter" : "Sur place",
                         o.getOnline() ? "oui" : "non",
-                        o.getDiscount() != null ? o.getDiscount().toString() : "-",
+                        montantAffichage,
                         o.getPaymentMethod() != null ? o.getPaymentMethod().name() : "-"
                 );
             }
         }
+
     }
 }

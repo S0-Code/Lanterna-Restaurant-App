@@ -53,10 +53,10 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         navigateTo(new DisplayTablesAvailabilityController());  //pour le moment navigue vers panier car pas de vue table
     }
 
-    // Navigation vers la vue des modifs commandes
-    public void navigateToEditOrder(int reservationId) {
-        navigateTo(new EditOrderController(reservationId));
-    }
+//    // Navigation vers la vue des modifs commandes
+//    public void navigateToEditOrder(int reservationId) {
+//        navigateTo(new EditOrderController(reservationId));
+//    }
 
     public User.Role getCurrentUserRole() {
         User user = Security.getLoggedUser();
@@ -72,6 +72,16 @@ public class DisplayOrderController extends Controller<DisplayOrderView> {
         User user = Security.getLoggedUser();
         if (user == null) return Collections.emptyList();
         return user.getClientOrders();
+    }
+
+    public static void goToGoodDisplayOrderView(){
+        User.Role role = Security.getLoggedUser().getRole();
+
+       if (role == User.Role.Client){
+           navigateTo(new DisplayOrderController());
+       } else if (role== User.Role.Boss) {
+           navigateTo(new DisplayOrderBossController());
+       } else navigateTo(new DisplayOrderEmployeeController());
     }
 
 

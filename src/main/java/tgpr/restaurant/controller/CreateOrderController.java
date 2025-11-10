@@ -129,49 +129,45 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         return Math.max(0, getSubtotal() - reduction);
     }
 
-    // === Création de la commande ===
-    // === Création de la commande ===
+// === Création de la commande ===
     public Order createOrder(Order.PaymentMethod paymentMethod) {
         try {
 
-
-            //  Vérifications générales
+            // Vérifications générales
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné.");
             if (orderItems.isEmpty())
                 throw new IllegalStateException("La commande est vide. Veuillez ajouter au moins un produit.");
-            if (paymentMethod == null)
-                throw new IllegalStateException("Méthode de paiement non choisie.");
 
             var now = Global.getTime();
-            var currentTime = now.toLocalTime();
-            var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().toString());
+//            var currentTime = now.toLocalTime();
+//            var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().toString());
+//
+//            // Sélection du service
+//            if (!takeAway) {
+//                // Sur place → service actif obligatoire
+//                selectedService = Service.getAll().stream()
+//                        .filter(s -> s.getWeekDay() == today)
+//                        .filter(s -> !currentTime.isBefore(s.getStartTime()) && !currentTime.isAfter(s.getEndTime()))
+//                        .findFirst()
+//                        .orElseThrow(() -> new IllegalStateException("Aucun service n'est actuellement en cours. Impossible de commander sur place."));
+//            } else {
+//                // À emporter → service à venir aujourd’hui
+//                selectedService = Service.getAll().stream()
+//                        .filter(s -> s.getWeekDay() == today)
+//                        .filter(s -> currentTime.isBefore(s.getStartTime()))
+//                        .findFirst()
+//                        .orElseThrow(() -> new IllegalStateException("Aucun service à venir aujourd'hui pour une commande à emporter."));
+//            }
 
-            //  Sélection du service selon sur place / à emporter
-            if (!takeAway) {
-                // Sur place → service actif obligatoire
-                selectedService = Service.getAll().stream()
-                        .filter(s -> s.getWeekDay() == today)
-                        .filter(s -> !currentTime.isBefore(s.getStartTime()) && !currentTime.isAfter(s.getEndTime()))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalStateException("Aucun service n'est actuellement en cours. Impossible de commander sur place."));
-            } else {
-                // À emporter → service à venir aujourd’hui
-                selectedService = Service.getAll().stream()
-                        .filter(s -> s.getWeekDay() == today)
-                        .filter(s -> currentTime.isBefore(s.getStartTime()))
-                        .findFirst()
-                        .orElseThrow(() -> new IllegalStateException("Aucun service à venir aujourd'hui pour une commande à emporter."));
-            }
-
-            //  Capacité table (seulement si sur place)
+            // Capacité table (sur place uniquement)
             if (!takeAway && selectedTable != null && numberOfPeople > selectedTable.getCapacity()) {
                 throw new IllegalStateException(
                         "La table choisie ne peut accueillir que " + selectedTable.getCapacity() + " personnes."
                 );
             }
 
-            //  Création de la commande
+            // Création
             Order order = new Order();
             order.setOrderDate(now.toLocalDate());
             order.setClientId(selectedClient.getId());
@@ -183,11 +179,13 @@ public class CreateOrderController extends Controller<CreateOrderView> {
             order.setReservationId(null);
             order.setEffectivePeopleCount(numberOfPeople);
             order.setDiscount(reduction);
+
+            //  ICI → paiement peut être NULL
             order.setPaymentMethod(paymentMethod);
 
             order.save();
 
-            //  Enregistrement des articles
+            // Enregistrement des articles
             for (OrderItem item : orderItems) {
                 item.setOrderId(order.getId());
                 item.save();
@@ -203,29 +201,26 @@ public class CreateOrderController extends Controller<CreateOrderView> {
 
 
 
+
     @Override
     public CreateOrderView getView() {
         return new CreateOrderView(this);
     }
 
     public void getDisplayOrder() {
-        navigateTo(new  DisplayOrderController());
+        getView().close();
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
 
     public void getHomeView() {
         navigateTo(new HomeController());
     }
-    public void openPaymentView() {
-        navigateTo(new PayOrderController(this));
-    }
+
 
     public boolean isTakeAway() {
         return takeAway;
     }
 
-    public LocalDateTime formatDate() {
-        return Global.getTime();
-    }
 
     public List<OrderItem> getOrderItems() {
         return orderItems;

@@ -58,7 +58,7 @@ public class CreateOrderView extends DialogWindow {
         CheckBox chkTakeAway = new CheckBox();
         panelInfos.addComponent(chkTakeAway);
 
-// 👉 Quand on coche "À emporter", on désactive la sélection de table
+//  Quand on coche "À emporter", on désactive la sélection de table
         chkTakeAway.addListener((checked) -> {
             if (checked) {
                 cbTable.setSelectedItem(null);   // vide la sélection
@@ -213,7 +213,7 @@ public class CreateOrderView extends DialogWindow {
         });
 
 
-        Button btnAnnuler = new Button("Annuler", controller::getHomeView);
+        Button btnAnnuler = new Button("Annuler", controller::getDisplayOrder);
 
         panelButtons.addComponent(btnCommander);
         panelButtons.addComponent(btnAnnuler);
@@ -300,7 +300,8 @@ public class CreateOrderView extends DialogWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.openPaymentView();
+            controller.createOrder(null); // paiement = null
+            controller.getDisplayOrder(); // afficher récap commande
             popup.close();
 
         }));
