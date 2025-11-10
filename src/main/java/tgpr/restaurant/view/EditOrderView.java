@@ -167,15 +167,16 @@ public class EditOrderView extends DialogWindow {
 
         Button btnSupprimer = new Button("Supprimer", () -> {
 
-            var user = tgpr.restaurant.model.Security.getLoggedUser();
-            boolean isPaid = (controller.getCurrentOrder().getPaymentMethod() != null);
-            boolean isAuthorized = (user.getRole() == User.Role.Employee
-                    || user.getRole() == User.Role.Boss);
-
-            if ( !isAuthorized && !isPaid) {
-                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande pas payée.");
-                return;
-            }
+//            var user = tgpr.restaurant.model.Security.getLoggedUser();
+//            boolean isPaid = (controller.getCurrentOrder().getPaymentMethod() != null);
+//            boolean isAuthorized = (user.getRole() == User.Role.Employee
+//                    || user.getRole() == User.Role.Boss);
+//
+//            if ( !isAuthorized && !isPaid) {
+//                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande pas payée.");
+//                return;
+//            }
+            controller.deleteOrder();
 
             showCancelConfirmation(controller.getCurrentOrder());
         });
@@ -284,6 +285,8 @@ public class EditOrderView extends DialogWindow {
     }
 
     // === POPUP confirmation ===
+    // Dans EditOrderView.java, méthode showConfirmation
+
     private void showConfirmation(String summaryText) {
         BasicWindow popup = new BasicWindow("Confirmation");
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
@@ -294,9 +297,19 @@ public class EditOrderView extends DialogWindow {
 
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.updateOrder();
-            showPopup("Succès", "Commande modifiée avec succès !");
-            popup.close();
+            try {
+                // L'appel à updateOrder peut lancer la SecurityException si la commande est payée,
+                // ou une IllegalStateException si les règles métier ne sont pas respectées.
+                controller.updateOrder();
+
+                // Si la ligne ci-dessus réussit :
+                showPopup("Succès", "Commande modifiée avec succès !");
+                popup.close();
+            } catch (Exception e) {
+                // CATCH : Intercepte l'exception levée par le contrôleur
+                showError("Erreur de modification", e.getMessage());
+                popup.close(); // Ferme le popup de confirmation
+            }
         }));
         buttons.addComponent(new Button("Non", popup::close));
         panel.addComponent(new EmptySpace());
