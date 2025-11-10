@@ -119,6 +119,34 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         }
     }
 
+    // NOUVELLE MÉTHODE : Met à jour la quantité d'un article existant
+    public void updateProductQuantity(int itemIndex, int newQuantity) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            OrderItem item = orderItems.get(itemIndex);
+            item.setQuantity(newQuantity);
+
+            // Supprimer l'article si la quantité est nulle ou négative
+            if (item.getQuantity() <= 0) {
+                orderItems.remove(itemIndex);
+            }
+        }
+    }
+
+    // NOUVELLE MÉTHODE : Supprime un article par index
+    public void removeProduct(int itemIndex) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            orderItems.remove(itemIndex);
+        }
+    }
+
+    // NOUVELLE MÉTHODE : Récupère un OrderItem par index
+    public OrderItem getOrderItem(int itemIndex) {
+        // La condition correcte est d'utiliser orderItems et de vérifier la taille
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            return orderItems.get(itemIndex);
+        }
+        return null;
+    }
     public double getSubtotal() {
         return orderItems.stream()
                 .mapToDouble(i -> i.getPrice() * i.getQuantity())

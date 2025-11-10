@@ -42,21 +42,26 @@ public class HomeView extends BasicWindow {
 
         else {
             Button btnLogout = new Button("Se déconnecter", controller::logout).addTo(buttons);
+            new EmptySpace().addTo(buttons);
         }
 
+
+
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
-        new Button("Créer une commande", controller::getCreateOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
         if (Security.getLoggedUserOrGuest().getRole() == User.Role.Client){
             new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
             new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+            new EmptySpace().addTo(buttons);
         }
 
         new Button("Mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
-        new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
+        if (Security.getLoggedUserOrGuest().getRole() != User.Role.Client){
+            new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
+        }
         new Button("Quitter", controller::exit).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
