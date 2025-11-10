@@ -9,6 +9,7 @@ import tgpr.restaurant.controller.EditOrderController;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.OrderItem;
 import tgpr.restaurant.model.Product;
+import tgpr.restaurant.model.User;
 
 public class EditOrderView extends DialogWindow {
 
@@ -168,9 +169,11 @@ public class EditOrderView extends DialogWindow {
 
             var user = tgpr.restaurant.model.Security.getLoggedUser();
             boolean isPaid = (controller.getCurrentOrder().getPaymentMethod() != null);
+            boolean isAuthorized = (user.getRole() == User.Role.Employee
+                    || user.getRole() == User.Role.Boss);
 
-            if (user != null && user.getRole() == tgpr.restaurant.model.User.Role.Employee && !isPaid) {
-                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
+            if ( !isAuthorized && !isPaid) {
+                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande pas payée.");
                 return;
             }
 
