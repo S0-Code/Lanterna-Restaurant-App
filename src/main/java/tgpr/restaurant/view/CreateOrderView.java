@@ -9,11 +9,16 @@ import tgpr.framework.*;
 import tgpr.restaurant.controller.CreateOrderController;
 import tgpr.restaurant.model.Global;
 import tgpr.restaurant.model.Order;
+import tgpr.restaurant.model.OrderItem;
 import tgpr.restaurant.model.Product;
 
 public class CreateOrderView extends DialogWindow {
 
     private final CreateOrderController controller;
+
+    // CHAMPS D'INSTANCE AJOUTÉS
+    private Table<String> orderTable;
+    private Label lblTotal;
 
     public CreateOrderView(CreateOrderController controller) {
         super("Créer une commande - Date : " + Global.getFormattedTime());
@@ -122,47 +127,53 @@ public class CreateOrderView extends DialogWindow {
                         String.format("%.2f", p.getPrice()))
         );
 
+        // Dans CreateOrderView.java
+
+// ...
+
         // === Articles de la commande ===
         root.addComponent(productsTable);
         root.addComponent(new EmptySpace());
         root.addComponent(new Label("Articles de la commande :"));
 
-        Table<String> orderTable = new Table<>("Type", "Produit", "Quantité", "Prix unitaire", "Total");
+        // Remplacer les variables locales par les variables d'instance
+        orderTable = new Table<>("Type", "Produit", "Quantité", "Prix unitaire", "Total");
         root.addComponent(orderTable);
 
-        Label lblTotal = new Label("Sous-total : 0.00€ - Réduction : 5.00€ = Total : 0.00€");
+        // Remplacer la variable locale par la variable d'instance
+        lblTotal = new Label("Sous-total : 0.00€ - Réduction : 0.00€ = Total : 0.00€");
         lblTotal.setLayoutData(Layouts.LINEAR_CENTER);
         lblTotal.setForegroundColor(TextColor.ANSI.GREEN);
         root.addComponent(lblTotal);
+
+        // APPEL ESSENTIEL : Remplissage initial
+        refreshOrderDisplay();
 
         // === Interaction produit ===
         productsTable.setSelectAction(() -> {
             int selected = productsTable.getSelectedRow();
             if (selected >= 0) {
                 Product p = controller.getAvailableProducts().get(selected);
-                askQuantity(p, orderTable, lblTotal);
+                // Appel simplifié, sans passer la table ni le label
+                askQuantity(p, -1);
             }
         });
+
+        // INTERACTION : Modifier/Supprimer un article de la commande
+        orderTable.setSelectAction(() -> {
+            int selected = orderTable.getSelectedRow();
+            if (selected >= 0) {
+                showEditDeleteOptions(selected);
+            }
+        });
+
+// ...
 
         // === Boutons bas de page ===
         root.addComponent(new EmptySpace());
         Panel panelButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
 
-//        Button btnCommander = new Button("Commander", () -> {
-//            if (cbClient.getSelectedIndex() < 0 || cbService.getSelectedIndex() < 0) {
-//                showPopup("Erreur", "Veuillez sélectionner au moins un client et un service.");
-//                return;
-//            }
-//
-//            controller.setClientByIndex(cbClient.getSelectedIndex());
-//            controller.setTableByIndex(cbTable.getSelectedIndex());
-//            controller.setServiceByIndex(cbService.getSelectedIndex());
-//            controller.setTakeAway(chkTakeAway.isChecked());
-//            controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
-//
-//
-//            showConfirmation(lblTotal.getText());
-//        });
+
         Button btnCommander = new Button("Commander", () -> {
 
             // Sélection client + service obligatoire
@@ -222,29 +233,84 @@ public class CreateOrderView extends DialogWindow {
         setComponent(root);
     }
 
+    // MÉTHODE AJOUTÉE : Rafraîchit la table et le total
+    private void refreshOrderDisplay() {
+        orderTable.getTableModel().clear();
+
+        controller.getOrderItems().forEach(item ->
+                orderTable.getTableModel().addRow(
+                        item.getProduct().getType().name(),
+                        item.getProduct().getName(),
+                        String.valueOf(item.getQuantity()),
+                        String.format("%.2f", item.getPrice()),
+                        String.format("%.2f", item.getPrice() * item.getQuantity())
+                )
+        );
+
+        lblTotal.setText(String.format("Sous-total : %.2f€ - Réduction : %.2f€ = Total : %.2f€",
+                controller.getSubtotal(), controller.getReduction(), controller.getTotal()));
+    }
+
+    // MÉTHODE AJOUTÉE : Options Modifier/Supprimer un article existant
+    private void showEditDeleteOptions(int itemIndex) {
+        OrderItem item = controller.getOrderItem(itemIndex);
+        if (item == null) return;
+
+        BasicWindow popup = new BasicWindow("Action pour " + item.getProduct().getName());
+        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        panel.addComponent(new Label("Que voulez-vous faire avec " + item.getProduct().getName() + " ?"));
+
+        Panel btns = new Panel(new LinearLayout(Direction.HORIZONTAL));
+
+        btns.addComponent(new Button("Modifier quantité", () -> {
+            popup.close();
+            // Appel de askQuantity avec l'index de l'article à modifier
+            askQuantity(item.getProduct(), itemIndex);
+        }));
+
+        btns.addComponent(new Button("Supprimer la ligne", () -> {
+            controller.removeProduct(itemIndex);
+            refreshOrderDisplay();
+            popup.close();
+        }));
+
+        btns.addComponent(new Button("Annuler", popup::close));
+
+        panel.addComponent(new EmptySpace());
+        panel.addComponent(btns);
+        popup.setComponent(panel);
+        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
+        this.getTextGUI().addWindowAndWait(popup);
+    }
+
     // === POPUP quantité ===
-    private void askQuantity(Product product, Table<String> orderTable, Label lblTotal) {
+    // MÉTHODE SIMPLIFIÉE : Ne reçoit que l'article et l'index
+    private void askQuantity(Product product, int itemIndex) { // CHANGEMENT DE SIGNATURE
+        boolean isNew = itemIndex == -1;
+        int initialQty = isNew ? 1 : controller.getOrderItem(itemIndex).getQuantity();
+
         BasicWindow popup = new BasicWindow("Quantité");
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
 
         panel.addComponent(new Label("Quantité pour " + product.getName() + " :"));
-        TextBox txtQty = new TextBox("1").setPreferredSize(new TerminalSize(10, 1));
+        TextBox txtQty = new TextBox(String.valueOf(initialQty)).setPreferredSize(new TerminalSize(10, 1));
         panel.addComponent(txtQty);
 
         Panel btns = new Panel(new LinearLayout(Direction.HORIZONTAL));
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
-                controller.addProduct(product, qty);
-                orderTable.getTableModel().addRow(
-                        product.getType().name(),
-                        product.getName(),
-                        String.valueOf(qty),
-                        String.format("%.2f", product.getPrice()),
-                        String.format("%.2f", qty * product.getPrice())
-                );
-                lblTotal.setText(String.format("Sous-total : %.2f€ - Réduction : %.2f€ = Total : %.2f€",
-                        controller.getSubtotal(), controller.getReduction(), controller.getTotal()));
+
+                if (isNew) {
+                    controller.addProduct(product, qty);
+                } else {
+                    controller.updateProductQuantity(itemIndex, qty);
+                }
+
+                // --- Appel à l'utilitaire de rafraîchissement ---
+                refreshOrderDisplay();
+
                 popup.close();
             } catch (NumberFormatException e) {
                 showPopup("Erreur", "Quantité invalide !");
@@ -260,6 +326,8 @@ public class CreateOrderView extends DialogWindow {
         WindowBasedTextGUI gui = this.getTextGUI();
         gui.addWindowAndWait(popup);
     }
+
+// ...
 
     // === POPUP confirmation ===
     private void showConfirmation(String summaryText) {
