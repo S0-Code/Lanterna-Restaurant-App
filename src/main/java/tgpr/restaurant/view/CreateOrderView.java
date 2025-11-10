@@ -80,8 +80,7 @@ public class CreateOrderView extends DialogWindow {
         panelInfos.addComponent(txtPeople);
 
         panelInfos.addComponent(new Label("Réduction (€) :"));
-        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()))
-                .setReadOnly(true);
+        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()));
         panelInfos.addComponent(txtReduction);
 
         root.addComponent(panelInfos);
@@ -186,11 +185,24 @@ public class CreateOrderView extends DialogWindow {
             controller.setServiceByIndex(cbService.getSelectedIndex());
             controller.setTakeAway(chkTakeAway.isChecked());
 
-            // Nombre de personnes
+// Nombre de personnes et Réduction
             try {
                 controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+
+                // AJOUT : Lire la réduction
+                controller.setReduction((int) Double.parseDouble(txtReduction.getText()));
+
             } catch (NumberFormatException e) {
-                showInfoPopup("Erreur", "Le nombre de personnes doit être un nombre entier.");
+                showInfoPopup("Erreur", "Le nombre de personnes et la réduction doivent être des nombres valides.");
+                return;
+            }
+
+            // VÉRIFICATION AJOUTÉE : Réduction <= Sous-total (Total >= 0)
+            if (controller.getReduction() > controller.getSubtotal()) {
+                showInfoPopup("Erreur", String.format(
+                        "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
+                        controller.getReduction(), controller.getSubtotal()
+                ));
                 return;
             }
 

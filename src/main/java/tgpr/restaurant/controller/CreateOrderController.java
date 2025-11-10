@@ -78,7 +78,14 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void setNumberOfPeople(int count) {
         this.numberOfPeople = count;
     }
-
+    public void setReduction(int reduction) {
+        // Ajout d'une validation simple pour éviter les réductions négatives
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
     public double getReduction() {
         return reduction;
     }
