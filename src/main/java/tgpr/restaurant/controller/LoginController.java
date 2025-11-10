@@ -5,6 +5,7 @@ import tgpr.framework.Error;
 import tgpr.framework.ErrorList;
 import tgpr.framework.Model;
 import tgpr.restaurant.RestaurantApp;
+import tgpr.restaurant.model.Reservation;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.model.UserValidator;
@@ -51,6 +52,7 @@ public class LoginController extends Controller<LoginView> {
     }
 
     public void back() {
+        Reservation.setPendingReservationNull();
         navigateTo(new HomeController());
     }
 }
