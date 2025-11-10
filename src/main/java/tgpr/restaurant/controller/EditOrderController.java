@@ -188,6 +188,11 @@ public class EditOrderController extends Controller<EditOrderView> {
                 throw new SecurityException("Vous n’avez pas les droits pour modifier une commande.");
             }
 
+            // AJOUT DE LA RÈGLE D'ACCÈS : Interdire la modification si la commande est payée.
+            if (currentOrder.getPaymentMethod() != null) {
+                throw new SecurityException("Cette commande a déjà été payée et ne peut pas être modifiée.");
+            }
+
             // Validation de base
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné !");
@@ -260,12 +265,10 @@ public class EditOrderController extends Controller<EditOrderView> {
         boolean isPaid = (currentOrder.getPaymentMethod() != null);
 
         // Vérification des droits
-        if (user.getRole() == User.Role.Employee && !isPaid) {
-            showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
-            return;
+        if ( isPaid) {
+            showError("Accès refusé", "Une commande payée ne paut pas être supprimée.");
         }
 
-        // Ici → Employé (commande payée) ou Patron → OK
     }
 
 
