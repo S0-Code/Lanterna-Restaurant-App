@@ -45,10 +45,14 @@ public class DisplayTablesAvailabilityView extends DialogWindow {
         tablesTable.addTo(panel);
 
         var tables = controller.getAvailableTables();
-        System.out.println("nb tables dispo = " + tables.size());
-        for(Table table : tables){
-            tablesTable.add(table);
+        if (tables.isEmpty()){
+            new Label("Aucune table disponible pour la date et l'heure actuelle.").addTo(panel);
+        }else {
+            for(Table table : tables){
+                tablesTable.add(table);
+            }
         }
+
         new EmptySpace().addTo(panel);
         Button close = new Button("Fermer", controller::close);
         close.centerCenter().addTo(panel);
