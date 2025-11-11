@@ -9,8 +9,14 @@ import java.util.List;
 
 public class EditOrderController extends Controller<EditOrderView> {
 
+    // =========================================================================
+    // I. PROPRIÉTÉS (Variables d'état de la commande)
+    // =========================================================================
+
     private Order currentOrder;
     private final List<OrderItem> orderItems = new ArrayList<>();
+
+    // État modifiable de la commande
     private User selectedClient;
     private Table selectedTable;
     private Service selectedService;
@@ -18,12 +24,15 @@ public class EditOrderController extends Controller<EditOrderView> {
     private int numberOfPeople;
     private double reduction;
 
+    // =========================================================================
+    // II. INITIALISATION & CHARGEMENT
+    // =========================================================================
+
     // === Constructeur appelé depuis DisplayOrder ===
     public EditOrderController(int orderId) {
         loadOrder(orderId);          // Charge la commande
         checkAccessRights();         // Vérifie le rôle de l'utilisateur
     }
-
 
     // === Chargement de la commande existante ===
     public void loadOrder(int orderId) {
@@ -42,7 +51,37 @@ public class EditOrderController extends Controller<EditOrderView> {
         orderItems.addAll(currentOrder.getOrderItems());
     }
 
-    // === Getters pour la vue ===
+    // === Vérification des droits d’accès ===
+    private void checkAccessRights() {
+        var user = Security.getLoggedUser();
+
+        if (user == null) {
+            showError("Erreur", "Aucun utilisateur connecté.");
+            navigateTo(new LoginController());
+            return;
+        }
+
+// VÉRIFICATION DE SÉCURITÉ : Paiement
+        if (currentOrder.getPaymentMethod() != null) {
+            // Pour être sûr, redirigeons si c'est payé.
+            showError("Accès refusé", "Cette commande a déjà été payée et ne peut pas être modifiée.");
+            getDisplayOrder();
+        }
+        // Si c’est un employé ou boss → modification autorisée
+        else if (user.getRole() == User.Role.Employee || user.getRole() == User.Role.Boss) {
+            System.out.println("✅ Accès accordé : modification autorisée.");
+        }
+        else {
+            showError("Accès refusé", "Votre rôle ne permet pas d’accéder à cette page.");
+            getDisplayOrder();
+        }
+    }
+
+
+    // =========================================================================
+    // III. ACCÈS AUX DONNÉES DE RÉFÉRENCE (Getters pour les listes statiques)
+    // =========================================================================
+
     public List<User> getClients() {
         return User.getAll().stream()
                 .filter(u -> u.getRole() == User.Role.Client)
@@ -63,32 +102,13 @@ public class EditOrderController extends Controller<EditOrderView> {
                 .toList();
     }
 
-    // === Vérification des droits d’accès ===
-    private void checkAccessRights() {
-        var user = Security.getLoggedUser();
 
-        if (user == null) {
-            showError("Erreur", "Aucun utilisateur connecté.");
-            navigateTo(new HomeController());
-            return;
-        }
+    // =========================================================================
+    // IV. ACCÈS & MODIFICATION DE L'ÉTAT (Getters/Setters pour la commande)
+    // =========================================================================
 
-        // Si c’est un client → consultation seule
-        if (user.getRole() == User.Role.Client) {
-            getView().showInfo("Mode consultation", "Vous consultez cette commande en lecture seule.");
-            // (on désactivera les boutons dans la vue)
-        }
-        // Si c’est un employé ou boss → modification autorisée
-        else if (user.getRole() == User.Role.Employee || user.getRole() == User.Role.Boss) {
-            System.out.println("✅ Accès accordé : modification autorisée.");
-        }
-        else {
-            showError("Accès refusé", "Votre rôle ne permet pas d’accéder à cette page.");
-            navigateTo(new DisplayOrderController());
-        }
-    }
-
-
+    // --- Getters de l'état ---
+    public Order getCurrentOrder() { return currentOrder; }
     public User getSelectedClient() { return selectedClient; }
     public Table getSelectedTable() { return selectedTable; }
     public Service getSelectedService() { return selectedService; }
@@ -97,7 +117,7 @@ public class EditOrderController extends Controller<EditOrderView> {
     public double getReduction() { return reduction; }
     public List<OrderItem> getOrderItems() { return orderItems; }
 
-    // === Sélections depuis la vue ===
+    // --- Setters de l'état (Sélections depuis la vue) ---
     public void setClientByIndex(int index) {
         if (index >= 0 && index < getClients().size())
             selectedClient = getClients().get(index);
@@ -106,6 +126,8 @@ public class EditOrderController extends Controller<EditOrderView> {
     public void setTableByIndex(int index) {
         if (index >= 0 && index < getTables().size())
             selectedTable = getTables().get(index);
+        else
+            selectedTable = null; // Gère l'index -1 (pas de table)
     }
 
     public void setServiceByIndex(int index) {
@@ -121,7 +143,19 @@ public class EditOrderController extends Controller<EditOrderView> {
         this.numberOfPeople = count;
     }
 
-    // === Gestion des produits ===
+    public void setReduction(double reduction) {
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
+
+    // =========================================================================
+    // V. LOGIQUE MÉTIER DE LA COMMANDE (Calculs & Manipulation d'articles)
+    // =========================================================================
+
+    // --- Gestion des produits ---
     public void addProduct(Product product, int quantity) {
         var existing = orderItems.stream()
                 .filter(i -> i.getProductId() == product.getId())
@@ -140,6 +174,32 @@ public class EditOrderController extends Controller<EditOrderView> {
         }
     }
 
+    public void updateProductQuantity(int itemIndex, int newQuantity) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            OrderItem item = orderItems.get(itemIndex);
+            item.setQuantity(newQuantity);
+
+            // Supprimer l'article si la quantité est nulle ou négative
+            if (item.getQuantity() <= 0) {
+                orderItems.remove(itemIndex);
+            }
+        }
+    }
+
+    public void removeProduct(int itemIndex) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            orderItems.remove(itemIndex);
+        }
+    }
+
+    public OrderItem getOrderItem(int itemIndex) {
+        if (itemIndex >= 0 && itemIndex < orderItems.size()) {
+            return orderItems.get(itemIndex);
+        }
+        return null;
+    }
+
+    // --- Calculs ---
     public double getSubtotal() {
         return orderItems.stream()
                 .mapToDouble(i -> i.getPrice() * i.getQuantity())
@@ -150,21 +210,47 @@ public class EditOrderController extends Controller<EditOrderView> {
         return Math.max(0, getSubtotal() - reduction);
     }
 
-    // === Mise à jour de la commande ===
-    public Order updateOrder() {
-        try {
-            if (!Security.hasRole(User.Role.Employee, User.Role.Boss)) {
-                throw new SecurityException("Vous n’avez pas les droits pour modifier une commande.");
-            }
 
+    // =========================================================================
+    // VI. ACTIONS DE PERSISTANCE & NAVIGATION
+    // =========================================================================
+
+    // === Mise à jour de la commande ===
+    public void updateOrder() {
+        try {
+
+            // VERIFICATIONS MÉTIER (maintenues ici pour la couche de débogage finale)
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné !");
             if (selectedService == null)
                 throw new IllegalStateException("Aucun service sélectionné !");
-            if (orderItems.isEmpty())
-                throw new IllegalStateException("Aucun article dans la commande !");
 
+            if (takeAway && orderItems.isEmpty())
+                throw new IllegalStateException("Une commande à emporter doit contenir au moins un article !");
+            if (!takeAway && numberOfPeople <= 0)
+                throw new IllegalStateException("Le nombre de personnes effectif doit être supérieur à zéro pour une commande sur place.");
+
+            if (takeAway) {
+                if (selectedTable != null)
+                    throw new IllegalStateException("Une commande à emporter ne peut pas être associée à une table.");
+            } else {
+                if (selectedTable == null)
+                    throw new IllegalStateException("Une commande sur place doit être associée à une table.");
+                if (numberOfPeople > selectedTable.getCapacity())
+                    throw new IllegalStateException("Le nombre de personnes (" + numberOfPeople +
+                            ") dépasse la capacité de la table sélectionnée (" + selectedTable.getCapacity() + ").");
+            }
+            if (getReduction() > getSubtotal()) {
+                throw new IllegalStateException(String.format(
+                        "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
+                        getReduction(), getSubtotal()
+                ));
+            }
+
+
+            // PERSISTANCE DB
             currentOrder.setClientId(selectedClient.getId());
+            // Utiliser selectedTable pour obtenir l'ID, qui peut être null si takeAway est true.
             currentOrder.setTableId(selectedTable != null ? selectedTable.getId() : null);
             currentOrder.setTakeAway(takeAway);
             currentOrder.setServiceId(selectedService.getId());
@@ -182,50 +268,32 @@ public class EditOrderController extends Controller<EditOrderView> {
             }
 
             System.out.println("✅ Commande mise à jour avec succès !");
-            return currentOrder;
 
         } catch (Exception e) {
             System.err.println("❌ Erreur lors de la modification de la commande : " + e.getMessage());
             e.printStackTrace();
-            return null;
         }
+    }
+
+    // === Action de suppression ===
+    public void deleteOrder() {
+
+        boolean isPaid = (currentOrder.getPaymentMethod() != null);
+
+        // RÈGLE D'ACCÈS : Suppression interdite si payée
+        if ( isPaid) {
+            showError("Accès refusé", "Une commande payée ne paut pas être supprimée.");
+        }
+
     }
 
     // === Navigation ===
     public void getDisplayOrder() {
-        navigateTo(new DisplayOrderController());
+        DisplayOrderController.goToGoodDisplayOrderView();
     }
-
 
     @Override
     public EditOrderView getView() {
         return new EditOrderView(this);
     }
-
-    public void deleteOrder() {
-
-        var user = Security.getLoggedUser();
-        if (user == null) {
-            showError("Erreur", "Aucun utilisateur connecté.");
-            return;
-        }
-
-        boolean isPaid = (currentOrder.getPaymentMethod() != null);
-
-        // Vérification des droits
-        if (user.getRole() == User.Role.Client) {
-            showError("Accès refusé", "Un client ne peut pas supprimer une commande.");
-            return;
-        }
-
-        if (user.getRole() == User.Role.Employee && !isPaid) {
-            showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
-            return;
-        }
-
-        // Ici → Employé (commande payée) ou Patron → OK
-        getView().showCancelConfirmation(currentOrder);
-    }
-
-
 }
