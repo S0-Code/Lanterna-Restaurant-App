@@ -19,6 +19,8 @@ public class CreateOrderView extends DialogWindow {
     // CHAMPS D'INSTANCE AJOUTÉS
     private Table<String> orderTable;
     private Label lblTotal;
+    private ComboBox<String> cbTable;
+    private TextBox txtPeople;
 
     public CreateOrderView(CreateOrderController controller) {
         super("Créer une commande - Date : " + Global.getFormattedTime());
@@ -50,7 +52,7 @@ public class CreateOrderView extends DialogWindow {
         panelInfos.addComponent(cbClient);
 
         panelInfos.addComponent(new Label("Table :"));
-        ComboBox<String> cbTable = new ComboBox<>(controller.getTables().stream()
+        cbTable = new ComboBox<>(controller.getTables().stream()
                 .map(controller::formatTable).toList());
         panelInfos.addComponent(cbTable);
 
@@ -63,20 +65,9 @@ public class CreateOrderView extends DialogWindow {
         CheckBox chkTakeAway = new CheckBox();
         panelInfos.addComponent(chkTakeAway);
 
-//  Quand on coche "À emporter", on désactive la sélection de table
-        chkTakeAway.addListener((checked) -> {
-            if (checked) {
-                cbTable.setSelectedItem(null);   // vide la sélection
-                cbTable.setEnabled(false);       // grise la comboBox
-                controller.setTableByIndex(-1);  // envoie null côté controller
-            } else {
-                cbTable.setEnabled(true);        // réactive si décoché
-            }
-        });
-
 
         panelInfos.addComponent(new Label("Nombre de personnes :"));
-        TextBox txtPeople = new TextBox("1");
+        txtPeople = new TextBox("1");
         panelInfos.addComponent(txtPeople);
 
         panelInfos.addComponent(new Label("Réduction (€) :"));
@@ -184,65 +175,129 @@ public class CreateOrderView extends DialogWindow {
         Panel panelButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
 
 
+// Dans CreateOrderView.java (lignes 200-260 env.)
+
         Button btnCommander = new Button("Commander", () -> {
 
-            // Sélection client + service obligatoire
-            if (cbClient.getSelectedIndex() < 0 || cbService.getSelectedIndex() < 0) {
-                showInfoPopup("Erreur", "Veuillez sélectionner un client et un service.");
-                return;
-            }
-
-            controller.setClientByIndex(cbClient.getSelectedIndex());
-            controller.setServiceByIndex(cbService.getSelectedIndex());
-            controller.setTakeAway(chkTakeAway.isChecked());
-
-// Nombre de personnes et Réduction
             try {
-                controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
+                // --- 1. LECTURE & VÉRIFICATION DE SAISIE (FORMAT) ---
+                int peopleCount = Integer.parseInt(txtPeople.getText());
+                double reduction = Double.parseDouble(txtReduction.getText());
 
-                // AJOUT : Lire la réduction
-                controller.setReduction((int) Double.parseDouble(txtReduction.getText()));
+                // --- 2. TRANSMISSION DES DONNÉES AU CONTRÔLEUR ---
+                controller.setClientByIndex(cbClient.getSelectedIndex());
+                controller.setServiceByIndex(cbService.getSelectedIndex());
+                controller.setTakeAway(chkTakeAway.isChecked());
+                controller.setNumberOfPeople(peopleCount);
+                controller.setReduction(reduction);
+
+                // --- 3. VÉRIFICATIONS MÉTIER IMMÉDIATES (UX) ---
+
+                // Client et Service sélectionnés
+                if (controller.getSelectedClient() == null) {
+                    showInfoPopup("Erreur", "Veuillez sélectionner un client.");
+                    return;
+                }
+                if (controller.getSelectedService() == null) {
+                    showInfoPopup("Erreur", "Veuillez sélectionner un service.");
+                    return;
+                }
+
+                // Réduction valide
+                if (controller.getReduction() > controller.getSubtotal()) {
+                    showInfoPopup("Erreur", String.format(
+                            "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
+                            controller.getReduction(), controller.getSubtotal()
+                    ));
+                    return;
+                }
+
+                // --- 4. VALIDATION DU TEMPS ET DES SERVICES (Bug de votre collègue) ---
+                var now = Global.getTime();
+                var currentTime = now.toLocalTime();
+
+                var javaDay = now.getDayOfWeek(); // Ex: TUESDAY
+                var today = switch (javaDay) { // 'today' sera ex: Service.WeekDay.Mardi
+                    case MONDAY -> tgpr.restaurant.model.Service.WeekDay.Lundi;
+                    case TUESDAY -> tgpr.restaurant.model.Service.WeekDay.Mardi;
+                    case WEDNESDAY -> tgpr.restaurant.model.Service.WeekDay.Mercredi;
+                    case THURSDAY -> tgpr.restaurant.model.Service.WeekDay.Jeudi;
+                    case FRIDAY -> tgpr.restaurant.model.Service.WeekDay.Vendredi;
+                    case SATURDAY -> tgpr.restaurant.model.Service.WeekDay.Samedi;
+                    case SUNDAY -> tgpr.restaurant.model.Service.WeekDay.Dimanche;
+                };
+                // Règle : Restaurant fermé (ClosingPeriod)
+                for (tgpr.restaurant.model.ClosingPeriod period : tgpr.restaurant.model.ClosingPeriod.getAll()) {
+                    if (!now.toLocalDate().isBefore(period.getStartDate()) && !now.toLocalDate().isAfter(period.getEndDate())) {
+                        showInfoPopup("Restaurant Fermé", "Impossible de créer une commande. Le restaurant est fermé pour : " + period.getReason());
+                        return;
+                    }
+                }
+
+                // Règle : Service sélectionné correspond au jour
+                if (controller.getSelectedService().getWeekDay() != today) {
+                    showInfoPopup("Erreur de Service", "Le service '" + controller.getSelectedService().getName() +
+                            "' n'est pas disponible aujourd'hui (" + today.name() + ").");
+                    return;
+                }
+
+                // --- 5. VALIDATION SELON LE TYPE DE COMMANDE (Sur Place / À Emporter) ---
+                if (!controller.isTakeAway()) {
+                    // --- SUR PLACE ---
+                    // Règle : Service doit être actif
+                    boolean isActive = !currentTime.isBefore(controller.getSelectedService().getStartTime()) &&
+                            !currentTime.isAfter(controller.getSelectedService().getEndTime());
+                    if (!isActive) {
+                        showInfoPopup("Restaurant Fermé", "Le service '" + controller.getSelectedService().getName() +
+                                "' n'est pas actif actuellement. Commande sur place impossible.");
+                        return;
+                    }
+
+                    // Règle : Table obligatoire
+                    if (cbTable.getSelectedIndex() < 0) {
+                        showInfoPopup("Erreur", "Veuillez sélectionner une table pour une commande sur place.");
+                        return;
+                    }
+                    controller.setTableByIndex(cbTable.getSelectedIndex());
+
+                    // Règle : Nb personnes > 0
+                    if (peopleCount <= 0) {
+                        showInfoPopup("Erreur", "Le nombre de personnes effectif doit être supérieur à zéro pour une commande sur place.");
+                        return;
+                    }
+
+                    // Règle : Capacité table
+                    if (controller.getSelectedTable() != null && peopleCount > controller.getSelectedTable().getCapacity()) {
+                        showInfoPopup("Erreur", "La table sélectionnée ne peut pas accueillir " +
+                                peopleCount + " personne(s).");
+                        return;
+                    }
+                } else {
+                    // --- À EMPORTER ---
+                    // Règle : Service ne doit pas être terminé
+                    if (currentTime.isAfter(controller.getSelectedService().getEndTime())) {
+                        showInfoPopup("Restaurant Fermé", "Le service '" + controller.getSelectedService().getName() + "' est déjà terminé pour aujourd'hui.");
+                        return;
+                    }
+
+                    // Règle : Commande vide interdite
+                    if (controller.getOrderItems().isEmpty()) { // Note: getTotal() <= 0 est aussi valide
+                        showInfoPopup("Erreur", "Une commande à emporter ne peut pas être vide. Veuillez ajouter au moins un produit.");
+                        return;
+                    }
+                    controller.setTableByIndex(-1); // Force la table à null
+                }
 
             } catch (NumberFormatException e) {
                 showInfoPopup("Erreur", "Le nombre de personnes et la réduction doivent être des nombres valides.");
                 return;
-            }
-
-            // VÉRIFICATION AJOUTÉE : Réduction <= Sous-total (Total >= 0)
-            if (controller.getReduction() > controller.getSubtotal()) {
-                showInfoPopup("Erreur", String.format(
-                        "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
-                        controller.getReduction(), controller.getSubtotal()
-                ));
+            } catch (Exception e) {
+                // Attrape les erreurs imprévues (ex: NullPointer si getSelectedTable() est appelé trop tôt)
+                showInfoPopup("Erreur Inattendue", e.getMessage());
                 return;
             }
 
-            // Commande sur place → table obligatoire
-            if (!chkTakeAway.isChecked()) {
-                if (cbTable.getSelectedIndex() < 0) {
-                    showInfoPopup("Erreur", "Veuillez sélectionner une table pour une commande sur place.");
-                    return;
-                }
-
-                controller.setTableByIndex(cbTable.getSelectedIndex());
-
-                // Vérification capacité table → cohérence avec le contrôleur
-                if (controller.getSelectedTable() != null &&
-                        controller.getNumberOfPeople() > controller.getSelectedTable().getCapacity()) {
-                    showInfoPopup("Erreur", "La table sélectionnée ne peut pas accueillir " +
-                            controller.getNumberOfPeople() + " personne(s).");
-                    return;
-                }
-            } else {
-                controller.setTableByIndex(-1); // aucune table
-            }
-
-            // PAS de vérification si sur place → commande vide autorisée Mais pas emporté.
-            if (chkTakeAway.isChecked() && controller.getTotal() <= 0) {
-                showInfoPopup("Erreur", "Une commande à emporté ne peut pas être vide. Veuillez ajouter au moins un produit.");
-                return;
-            }
-
+            // Si toutes les validations de la VUE passent -> Afficher la confirmation
             showConfirmation(lblTotal.getText());
         });
 
@@ -364,9 +419,6 @@ public class CreateOrderView extends DialogWindow {
         String client = controller.getSelectedClient() != null
                 ? controller.formatClient(controller.getSelectedClient())
                 : "-";
-//        String table = controller.getSelectedTable() != null
-//                ? controller.formatTable(controller.getSelectedTable())
-//                : "-";
         String table = controller.isTakeAway()
                 ? "(À emporter)"
                 : (controller.getSelectedTable() != null ? controller.formatTable(controller.getSelectedTable()) : "-");
@@ -374,7 +426,6 @@ public class CreateOrderView extends DialogWindow {
         String service = controller.getSelectedService() != null
                 ? controller.formatService(controller.getSelectedService())
                 : "-";
-//        int people = controller.getNumberOfPeople();
         int people = controller.isTakeAway() ? 0 : controller.getNumberOfPeople();
 
         // Affichage des infos de la commande
@@ -391,9 +442,24 @@ public class CreateOrderView extends DialogWindow {
         // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.createOrder(null); // paiement = null
-            controller.getDisplayOrder(); // afficher récap commande
-            popup.close();
+            try {
+                // Tente la création. Le contrôleur lève une exception (ex: IllegalStateException) si la validation échoue.
+                Order newOrder = controller.createOrder(null);
+
+                if (newOrder != null) {
+                    // Succès : Ferme ce popup et appelle le popup de succès (qui gère la navigation)
+                    popup.close();
+                    showPopup("Succès", "Commande créée avec succès !");
+                } else {
+                    // Erreur de persistance (le contrôleur a retourné null et loggué l'erreur)
+                    popup.close();
+                }
+
+            } catch (Exception e) {
+                // Intercepte l'erreur de validation (ex: "commande vide")
+                showInfoPopup("Erreur", e.getMessage()); // Affiche l'erreur dans l'application
+                popup.close(); // Ferme le popup de confirmation
+            }
 
         }));
         buttons.addComponent(new Button("Non", popup::close));
