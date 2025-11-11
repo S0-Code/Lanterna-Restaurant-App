@@ -2,8 +2,8 @@ package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
 
-import tgpr.restaurant.model.Security;
-import tgpr.restaurant.model.User;
+import tgpr.framework.ViewManager;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.HomeView;
 
 public class HomeController extends Controller<HomeView> {
@@ -25,28 +25,7 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
-    }
-
-    // Navigation vers la vue de Faire une commande
-    public void getCreateOrderView() {
-        var currentUser = Security.getLoggedUser();
-
-        // 1) Pas connecté → message + redirection Login
-        if (currentUser == null) {
-            showInfo("Connexion requise");
-            navigateTo(new LoginController());
-            return;
-        }
-
-        // 2) Rôle autorisé → ouvrir la création de commande
-        if (currentUser.getRole() == User.Role.Employee || currentUser.getRole() == User.Role.Boss) {
-            navigateTo(new CreateOrderController());
-            return;
-        }
-
-        // 3) Rôle non autorisé → message d’accès refusé (pas de GUI direct)
-        showError("Vous n’avez pas les droits pour créer une commande.");
+        ReservationController.goToNewReservationView();
     }
 
     // Navigation vers la vue des commandes (adaptée au rôle)
@@ -91,5 +70,4 @@ public class HomeController extends Controller<HomeView> {
     public void exit() {
         System.exit(0);
     }
-
 }

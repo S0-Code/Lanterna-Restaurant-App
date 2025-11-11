@@ -42,17 +42,26 @@ public class HomeView extends BasicWindow {
 
         else {
             Button btnLogout = new Button("Se déconnecter", controller::logout).addTo(buttons);
+            new EmptySpace().addTo(buttons);
         }
 
+
+
         new Button("Réserver une table", controller::getReservationView).addTo(buttons);
-        new Button("Créer une commande", controller::getCreateOrderView).addTo(buttons);
-        new EmptySpace().addTo(buttons);
-        new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
-        new Button("Mon panier", controller::getMyCartView).addTo(buttons);
-        new Button("Mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
-        new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
+        if (Security.getLoggedUserOrGuest().getRole() == User.Role.Client){
+            new Button("Parcourir la carte", controller::getDisplayMenuView).addTo(buttons);
+            new Button("Mon panier", controller::getMyCartView).addTo(buttons);
+            new EmptySpace().addTo(buttons);
+        }
+
+        new Button(Security.getLoggedUserOrGuest().getRole() != User.Role.Client ? "Commandes" : "Mes commandes", controller::getDisplayOrderView).addTo(buttons);
+        new EmptySpace().addTo(buttons);
+
+        if (Security.getLoggedUserOrGuest().getRole() != User.Role.Client){
+            new Button("Réinitialiser la BD", this::seedData).addTo(buttons);
+        }
         new Button("Quitter", controller::exit).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
@@ -90,26 +99,4 @@ public class HomeView extends BasicWindow {
     private void seedData() {
         Global.seedData();
     }
-
-    public void showAccessDeniedPopup() {
-        BasicWindow popup = new BasicWindow("Accès refusé");
-        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
-
-        panel.addComponent(new Label("Vous n’avez pas les droits pour créer une commande."));
-        panel.addComponent(new EmptySpace());
-        panel.addComponent(new Button("OK", popup::close));
-
-        popup.setComponent(panel);
-        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
-
-        // ✅ Ici, la vue est attachée -> getTextGUI() n'est plus null
-        var gui = this.getTextGUI();
-        if (gui != null) {
-            gui.addWindowAndWait(popup);
-        }
-    }
-
-
-
-
 }
