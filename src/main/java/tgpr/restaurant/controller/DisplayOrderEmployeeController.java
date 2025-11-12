@@ -51,16 +51,16 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
     /** Ouvre la vue du panier */
     public void getCreateOrderView() {
         // Vérification ouverture restaurant
-        boolean isOpen = Global.isRestaurantOpenNow();
-        String heureDebug = Global.getFormattedTime();
-        if (!isOpen) {
-            showError(
-                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
-                            "\n",
-                    "Restaurant fermé"
-            );
-            return;
-        }
+//        boolean isOpen = Global.isRestaurantOpenNow();
+//        String heureDebug = Global.getFormattedTime();
+//        if (!isOpen) {
+//            showError(
+//                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
+//                            "\n",
+//                    "Restaurant fermé"
+//            );
+//            return;
+//        }
 
         // Navigation OK
         navigateTo(new CreateOrderController());
