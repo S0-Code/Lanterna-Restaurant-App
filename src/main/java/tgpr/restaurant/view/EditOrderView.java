@@ -427,6 +427,7 @@ public class EditOrderView extends DialogWindow {
         panel.addComponent(new EmptySpace());
         panel.addComponent(new Button("OK", () -> {
             popup.close();
+            this.close();
             controller.getDisplayOrder();
         }));
         popup.setComponent(panel);
