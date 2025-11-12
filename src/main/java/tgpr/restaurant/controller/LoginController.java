@@ -5,6 +5,7 @@ import tgpr.framework.Error;
 import tgpr.framework.ErrorList;
 import tgpr.framework.Model;
 import tgpr.restaurant.RestaurantApp;
+import tgpr.restaurant.model.Reservation;
 import tgpr.restaurant.model.Security;
 import tgpr.restaurant.model.User;
 import tgpr.restaurant.model.UserValidator;
@@ -20,15 +21,15 @@ public class LoginController extends Controller<LoginView> {
         // Vérification des champs
         errors.add(UserValidator.isValidEmail(email));
         if (password == null || password.isBlank())
-            errors.add(new Error("password required", User.Fields.Password));
+            errors.add(new Error("Mot de passe requis", User.Fields.Password));
 
         if (errors.isEmpty()) {
             var user = User.checkCredentials(email, password);
             if (user != null) {
                 Security.login(user);
-                navigateTo(new TestController());
+                navigateTo(new HomeController());
             } else {
-                showError(new Error("Incorrect email or password"));
+                showError(new Error("Email ou Mot de passe incorrect"));
             }
         } else {
             showErrors(errors);
@@ -51,6 +52,7 @@ public class LoginController extends Controller<LoginView> {
     }
 
     public void back() {
+        Reservation.setPendingReservationNull();
         navigateTo(new HomeController());
     }
 }
