@@ -34,7 +34,7 @@ public class CreateOrderView extends DialogWindow {
 
         // --- Fond principal ---
         Panel background = new Panel(new BorderLayout());
-        background.setPreferredSize(new TerminalSize(100, 30));
+        background.setPreferredSize(new TerminalSize(100, 25));
 
         // --- Contenu principal ---
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
