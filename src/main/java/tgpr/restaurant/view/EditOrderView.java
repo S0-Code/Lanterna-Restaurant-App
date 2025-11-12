@@ -27,7 +27,7 @@ public class EditOrderView extends DialogWindow {
 
         // --- Fond principal ---
         Panel background = new Panel(new BorderLayout());
-        background.setPreferredSize(new TerminalSize(100, 30));
+        background.setPreferredSize(new TerminalSize(100, 25));
 
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
         root.setPreferredSize(new TerminalSize(100, 25));
