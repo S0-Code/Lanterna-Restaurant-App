@@ -1,5 +1,6 @@
 package tgpr.restaurant.view;
 
+import com.googlecode.lanterna.TerminalSize;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
 import tgpr.restaurant.controller.DisplayMenuController;
@@ -8,7 +9,7 @@ import tgpr.restaurant.model.Product;
 import java.util.List;
 
 
-public class DisplayMenuView extends DialogWindow {
+public class DisplayMenuView extends BasicWindow {
     private final DisplayMenuController controller;
 
     private ActionListBox menusList;
@@ -30,7 +31,7 @@ public class DisplayMenuView extends DialogWindow {
     }
     private Panel createPanel() {
         var panel = Panel.gridPanel(1);
-
+        new Label("↑↓ pour naviguer, Entrée: menus→détails").addTo(panel);
         List<Product> products = controller.getProducts();
 
         new Label("=== MENUS ===").addTo(panel);
@@ -61,11 +62,10 @@ public class DisplayMenuView extends DialogWindow {
         new EmptySpace().addTo(panel);
 
         new EmptySpace().addTo(panel);
-        //Buttons don't work yet
+
         var buttons = new Panel().setLayoutManager(new LinearLayout(Direction.HORIZONTAL)).addTo(panel);
-        new Button("Ajouter au panier", ()->{}).addTo(buttons);
-        new Button("Mon panier", ()->{}).addTo(buttons);
-        new Button("Retour", ()->{}).addTo(buttons);
+        new Button("Mon panier", this::displayCart).addTo(buttons);
+        new Button("Retour", this::back).addTo(buttons);
 
         return panel;
     }
@@ -79,6 +79,12 @@ public class DisplayMenuView extends DialogWindow {
                 ++i;
             }
         }
+    }
+    private void back(){
+        controller.back();
+    }
+    private void displayCart(){
+        controller.displayCart();
     }
 //    private void refresh() {
 //        var products = controller.getProducts();

@@ -1,20 +1,12 @@
 package tgpr.restaurant.controller;
 
 import tgpr.framework.Controller;
-import tgpr.framework.Model;
-import tgpr.restaurant.RestaurantApp;
-import tgpr.restaurant.model.User;
+
+import tgpr.framework.ViewManager;
+import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.HomeView;
-//import tgpr.restaurant.view.LoginView;
-//import tgpr.restaurant.view.RegisterView;
-//import tgpr.restaurant.view.MenuView;
-//import tgpr.restaurant.view.CartView;
-//import tgpr.restaurant.view.TableBookingView;
 
 public class HomeController extends Controller<HomeView> {
-
-    // Pour tester, on suppose qu'on a l'utilisateur actuel
-    private User currentUser = null; // null si pas connecté
 
     @Override
     public HomeView getView() {
@@ -33,7 +25,30 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
+        ReservationController.goToNewReservationView();
+    }
+
+    // Navigation vers la vue des commandes (adaptée au rôle)
+    public void getDisplayOrderView() {
+        if (!Security.isLogged()) {
+            showInfo("Connexion requise");
+            navigateTo(new LoginController());
+            return;
+        }
+
+        var currentUser = Security.getLoggedUser();
+        switch (currentUser.getRole()) {
+            case Boss:
+                navigateTo(new DisplayOrderBossController());
+                break;
+            case Employee:
+                navigateTo(new DisplayOrderEmployeeController());
+                break;
+            case Client:
+            default:
+                navigateTo(new DisplayOrderController());
+                break;
+        }
     }
 
     // Navigation vers la vue du menu
@@ -43,18 +58,16 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue du panier
     public void getMyCartView() {
-//        navigateTo(new CartController());
+        navigateTo(new DisplayCartController());
     }
 
-    // Réinitialiser la base de données
-    public void seedData() {
-        Model.seedData(RestaurantApp.DATABASE_SCRIPT_FILE);
-        System.out.println("La Base de donée a été mise à jour !");
+    public void logout(){
+        Security.logout();
+        navigateTo(new  HomeController());
     }
 
     // Quitter l’application
     public void exit() {
         System.exit(0);
     }
-
 }
