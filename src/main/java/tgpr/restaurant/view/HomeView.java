@@ -56,7 +56,7 @@ public class HomeView extends BasicWindow {
             new EmptySpace().addTo(buttons);
         }
 
-        new Button("Mes commandes", controller::getDisplayOrderView).addTo(buttons);
+        new Button(Security.getLoggedUserOrGuest().getRole() != User.Role.Client ? "Commandes" : "Mes commandes", controller::getDisplayOrderView).addTo(buttons);
         new EmptySpace().addTo(buttons);
 
         if (Security.getLoggedUserOrGuest().getRole() != User.Role.Client){
