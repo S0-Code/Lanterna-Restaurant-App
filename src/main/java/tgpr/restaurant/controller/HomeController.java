@@ -25,34 +25,8 @@ public class HomeController extends Controller<HomeView> {
 
     // Navigation vers la vue de réservation de table
     public void getReservationView() {
-        navigateTo(new ReservationController());
+        ReservationController.goToNewReservationView();
     }
-
-
-    public void getCreateOrderView() {
-
-        var currentUser = Security.getLoggedUser();
-
-        if (currentUser == null) {
-            navigateTo(new LoginController());
-            return;
-        }
-
-        if (currentUser.getRole() != User.Role.Employee && currentUser.getRole() != User.Role.Boss) {
-            showError("Vous n'avez pas les droits pour créer une commande.");
-            return;
-        }
-
-        // ✅ Check restaurant ouvert ici
-        if (!Global.isRestaurantOpenNow()) {
-            showError("Le restaurant est fermé à la date/heure actuelle : " + Global.getFormattedTime(), "Restaurant fermé");
-            return;
-        }
-
-        navigateTo(new CreateOrderController());
-    }
-
-
 
     // Navigation vers la vue des commandes (adaptée au rôle)
     public void getDisplayOrderView() {

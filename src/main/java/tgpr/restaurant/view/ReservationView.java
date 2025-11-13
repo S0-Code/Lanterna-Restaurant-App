@@ -1,18 +1,20 @@
 package tgpr.restaurant.view;
 
 import com.googlecode.lanterna.TerminalSize;
+import com.googlecode.lanterna.TextColor;
+import com.googlecode.lanterna.graphics.SimpleTheme;
 import com.googlecode.lanterna.gui2.*;
 import com.googlecode.lanterna.gui2.dialogs.DialogWindow;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialog;
+import com.googlecode.lanterna.gui2.dialogs.MessageDialogButton;
 import com.googlecode.lanterna.gui2.menu.Menu;
 import com.googlecode.lanterna.gui2.menu.MenuBar;
 import com.googlecode.lanterna.gui2.menu.MenuItem;
-import tgpr.framework.Controller;
-import tgpr.restaurant.controller.LoginController;
 import tgpr.restaurant.controller.ReservationController;
-import tgpr.restaurant.model.Global;
-import tgpr.restaurant.model.Security;
+import tgpr.restaurant.model.Reservation;
 import tgpr.restaurant.model.Table;
 import tgpr.restaurant.model.User;
+import tgpr.restaurant.model.Service;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
@@ -24,63 +26,118 @@ public class ReservationView extends DialogWindow {
 
     private final ReservationController controller;
 
+    private static boolean openFromEdit = false;
+    public static void openFromEditTrue(){openFromEdit = true;}
+    public static void openFromEditFalse(){openFromEdit = false;}
+
+    // UI Components
     private final TextBox txtNombrePersonnes = new TextBox("1");
     private ComboBox<String> cboService;
-    private ComboBox<String> cboTable;
     private ComboBox<String> cboClient;
-    private List<Table> currentTables = new ArrayList<>();
-    private List<User> clientList = new ArrayList<>();
-    private User user = Security.getLoggedUser();
-
-    // --- Calendrier ---
     private Panel calendarPanel;
-    private LocalDate currentMonth;
     private Label lblMonth;
-    private LocalDate selectedDate;
+    private Label lblTable; // remplace cboTable
+    private TerminalSize calendarCell = new TerminalSize(10, 2);
 
-    public ReservationView(ReservationController controller) {
-        super("Réserver une table");
-        this.controller = controller;
-        setHints(List.of(Hint.EXPANDED));
+    // Internal state
+    private final State state = new State();
 
-        currentMonth = LocalDate.from(Global.getTime()).withDayOfMonth(1);
-        selectedDate = currentMonth.withDayOfMonth(LocalDate.now().getDayOfMonth()+1);
-
-        var root = createPanel();
-        setComponent(root);
-
-        refresh();
+    private static class State {
+        int nbPersonnes = 1;
+        int selectedServiceIndex = 0;
+        int selectedTableIndex = 0; // conservé pour compatibilité interne, mais on utilise selectedTable
+        List<Table> tables = new ArrayList<>();
+        List<User> clients = new ArrayList<>();
+        LocalDate currentMonth;
+        LocalDate selectedDate;
+        User loggedUser;
+        Table selectedTable;
     }
 
-    private Panel createPanel() {
+    public ReservationView(ReservationController controller) {
+        super((openFromEdit) ? "Editer une réservation" : "Réserver une table");
+        this.controller = controller;
+        setHints(List.of(Hint.CENTERED));
+
+        state.loggedUser = controller.getLoggedUser();
+        LocalDate now = controller.nowDate();
+        state.currentMonth = now.withDayOfMonth(1);
+        state.selectedDate = now;
+
+        // Création UI
+        setComponent(createRootPanel().setPreferredSize(new TerminalSize(70, 30)));
+
+        // Pré-remplir si pendingReservation existe
+        Reservation pending = Reservation.getPendingReservation();
+        if (pending != null) {
+            applyPendingReservation(pending);
+        }
+
+        // Rafraîchir tables, assignment de table et calendrier
+        refreshTableAssignment(); // calcule la table disponible pour la date/service/nbPersonnes courants
+        drawCalendar();
+    }
+
+    // --- UI Creation ---
+
+    private Panel createRootPanel() {
         var panel = new Panel(new LinearLayout(Direction.VERTICAL));
         panel.addComponent(new EmptySpace());
 
         // --- Menu utilisateur ---
         MenuBar menuBar = new MenuBar().addTo(panel);
-        var menuFile = new Menu("Utilisateur");
-        menuBar.add(menuFile);
-        if (user == null) {
-            menuFile.add(new MenuItem("Login", controller::login));
+        var menuUser = new Menu("Utilisateur");
+        menuBar.add(menuUser);
+        if (state.loggedUser == null) {
+            menuUser.add(new MenuItem("Login", controller::login));
         } else {
-            menuFile.add(new MenuItem("Logout", controller::logout));
+            menuUser.add(new MenuItem("Logout", controller::logout));
         }
-        menuFile.add(new MenuItem("Exit", controller::exit));
+        menuUser.add(new MenuItem("Exit", controller::exit));
         panel.addComponent(new EmptySpace());
 
-        //---
-        if (user == null){
-            panel.addComponent(new Label("Reservation en tant qu'invité.\nVous pourrez confirmer votre réservation après vous être connecté."));
+        // --- Message invité ---
+        if (state.loggedUser == null) {
+            panel.addComponent(new Label(
+                    "Reservation en tant qu'invité.\nVous pourrez confirmer votre réservation après vous être connecté."
+            ));
             panel.addComponent(new EmptySpace());
         }
 
-        // --- Formulaire haut ---
+        if(openFromEdit){
+            panel.addComponent(createEditReservationHeaderPanel());
+            panel.addComponent(new EmptySpace());
+        }
+
+
+        // --- Formulaire ---
+        panel.addComponent(createFormPanel());
+        panel.addComponent(new EmptySpace());
+
+        // --- Calendrier ---
+        panel.addComponent(createCalendarContainer());
+
+        // --- Footer ---
+        panel.addComponent(new EmptySpace());
+        if (openFromEdit) {
+            panel.addComponent(createEditReservationFooterPanel());
+        } else {
+            panel.addComponent(createNewReservationFooterPanel());
+        }
+
+        return panel;
+    }
+
+    private Panel createFormPanel() {
         var formPanel = new Panel(new GridLayout(2));
         ((GridLayout) formPanel.getLayoutManager()).setHorizontalSpacing(1);
 
-        if (user != null && (user.getRole() == User.Role.Employee || user.getRole() == User.Role.Boss) ){
+        // Client (employé ou boss)
+        if (state.loggedUser != null && (state.loggedUser.getRole() == User.Role.Employee
+                || state.loggedUser.getRole() == User.Role.Boss)) {
             formPanel.addComponent(new Label("Client :"));
-            cboClient = new ComboBox<>(controller.getClients().stream()
+            state.clients = controller.getClients();
+            cboClient = new ComboBox<>(state.clients.stream()
                     .map(controller::formatClient).toList());
             formPanel.addComponent(cboClient);
         }
@@ -88,177 +145,181 @@ public class ReservationView extends DialogWindow {
         // Nombre de personnes
         formPanel.addComponent(new Label("Nombre de personnes :"));
         txtNombrePersonnes.setPreferredSize(new TerminalSize(10, 1));
+        txtNombrePersonnes.setTextChangeListener(this::onNbPersonnesChanged);
         formPanel.addComponent(txtNombrePersonnes);
 
-        txtNombrePersonnes.setTextChangeListener((newText, changedByUser) -> {
-            try {
-                if (!newText.isBlank()) {
-                    Integer.parseInt(newText);
-                    refresh();
-                }
-            } catch (NumberFormatException ignored) {}
-        });
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
 
         // Service
         formPanel.addComponent(new Label("Service :"));
         cboService = new ComboBox<>("Midi", "Soir");
         cboService.setPreferredSize(new TerminalSize(10, 1));
+        cboService.addListener(this::onServiceChanged);
         formPanel.addComponent(cboService);
-        cboService.addListener(new ComboBox.Listener() {
-            @Override
-            public void onSelectionChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
-                if (changedByUser) drawCalendar();
-            }
-        });
 
-        // Table
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
+
+        // Table (maintenant lecture seule via lblTable)
         formPanel.addComponent(new Label("Table assignée :"));
-        cboTable = new ComboBox<>();
-        cboTable.setPreferredSize(new TerminalSize(15, 1));
-        formPanel.addComponent(cboTable);
-        cboTable.addListener(new ComboBox.Listener() {
-            @Override
-            public void onSelectionChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
-                if (changedByUser) drawCalendar();
-            }
-        });
+        lblTable = new Label("");
+        lblTable.setPreferredSize(new TerminalSize(25, 1));
+        formPanel.addComponent(lblTable);
 
-        panel.addComponent(formPanel);
-        panel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
+        formPanel.addComponent(new EmptySpace());
 
-        // --- Section calendrier ---
-        var calendarContainer = new Panel(new LinearLayout(Direction.VERTICAL));
+        return formPanel;
+    }
 
-        // Header du calendrier
-        var header = new Panel(new GridLayout(3));
+    private Panel createCalendarContainer() {
+        var container = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        // --- HEADER MONTH (centré) ---
+        var header = new Panel(new LinearLayout(Direction.HORIZONTAL));
+
+        Button btnPrev = new Button("Précédent", () -> changeMonth(-1));
+        Button btnNext = new Button("Suivant", () -> changeMonth(1));
+
         lblMonth = new Label(getMonthTitle());
-        var btnPrev = new Button("Précédent", () -> changeMonth(-1));
-        var btnNext = new Button("Suivant", () -> changeMonth(1));
 
+        header.addComponent(new EmptySpace(new TerminalSize(12,1)));
         header.addComponent(btnPrev);
+        header.addComponent(new EmptySpace());
         header.addComponent(lblMonth);
+        header.addComponent(new EmptySpace());
         header.addComponent(btnNext);
-        calendarContainer.addComponent(header);
+
+        container.addComponent(header);
+        container.addComponent(new EmptySpace());
 
         // Jours de la semaine
         var daysName = new Panel(new GridLayout(7));
         String[] days = {"Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"};
-        for (String day : days) daysName.addComponent(new Label(day));
-        calendarContainer.addComponent(daysName);
+        for (String day : days) {
+            Label l = new Label(day);
+            l.setPreferredSize(calendarCell);
+            daysName.addComponent(l);
+        }
+        container.addComponent(daysName);
 
-        // Grille du calendrier
+        // Grille calendrier
         calendarPanel = new Panel(new GridLayout(7));
-        calendarContainer.addComponent(calendarPanel);
+        calendarPanel.setPreferredSize(new TerminalSize(calendarCell.getColumns() * 7, calendarCell.getRows() * 6));
+        container.addComponent(calendarPanel);
 
-        panel.addComponent(calendarContainer);
-
-        // --- Boutons bas ---
-        var footPanel = new Panel(new GridLayout(2));
-        var btnAbort = new Button("Annuler", controller::exit);
-        var btnConfirm = new Button("Confirmer ma réservation", () -> {
-
-            if (cboTable.getSelectedIndex() < 0 || cboService.getSelectedIndex() < 0) return;
-            if (selectedDate == null) return;
-            clientList = controller.getClients();
-
-            var selectedTable = currentTables.get(cboTable.getSelectedIndex());
-            boolean connectedAsEmployeeOrBoss = false;
-            if (user != null){
-                connectedAsEmployeeOrBoss = (user.getRole() == User.Role.Employee) || (user.getRole() == User.Role.Boss);
-            }
-            User selectedClient = User.guest();
-            if (connectedAsEmployeeOrBoss){
-                selectedClient = clientList.get(cboClient.getSelectedIndex());
-            }
-            var serviceIndex = cboService.getSelectedIndex(); // 0 = midi, 1 = soir
-            var nbPersonne = Integer.parseInt(txtNombrePersonnes.getText());
-            var userId = (user != null) ?  (connectedAsEmployeeOrBoss) ?  selectedClient.getId() : user.getId() : 0;
-            var employeeId = (user != null && connectedAsEmployeeOrBoss) ? user.getId() : null ;
-
-            controller.addReservation(
-                    nbPersonne,
-                    userId,
-                    selectedTable.getId(),
-                    serviceIndex,
-                    employeeId,
-                    selectedDate
-            );
-
-            if (user == null) {
-                showPreBooking(selectedDate, nbPersonne, serviceIndex, selectedTable);
-            } else {
-                controller.saveReservation();
-            }
-
-        });
-
-
-        footPanel.addComponent(btnAbort);
-        footPanel.addComponent(btnConfirm);
-        panel.addComponent(new EmptySpace());
-        panel.addComponent(footPanel);
-
-        return panel;
+        return container;
     }
 
-    private void refresh() {
-        int nb = 1;
+    private Panel createEditReservationHeaderPanel() {
+        Reservation r = Reservation.getPendingReservation(); // on prend celle en cours
+
+        Panel p = new Panel(new LinearLayout(Direction.VERTICAL));
+
+        p.addComponent(new Label("Réservation à modifier :"));
+        p.addComponent(new Label("Table: Table " + r.getTableId() + " (" + r.getTable().getCapacity() + "p)"));
+        p.addComponent(new Label("Date actuelle: " + r.getReservationDate()));
+        p.addComponent(new Label("Service actuel: " + (r.getServiceId()==1 ? "Midi" : "Soir")));
+
+        p.addComponent(new EmptySpace());
+        return p;
+    }
+
+    private Panel createNewReservationFooterPanel() {
+        var footPanel = new Panel(new GridLayout(2));
+        var btnAbort = new Button("Annuler", controller::exit);
+        var btnConfirm = new Button("Confirmer ma réservation", this::onConfirmReservation);
+        footPanel.addComponent(btnAbort);
+        footPanel.addComponent(btnConfirm);
+        return footPanel;
+    }
+
+    private Panel createEditReservationFooterPanel() {
+        var footPanel = new Panel(new GridLayout(3));
+        var btnAbort = new Button("Annuler", controller::exit);
+        var btnConfirm = new Button("Modifier ma réservation", this::onConfirmReservation);
+        var btnDelete = new Button("Supprimer ma réservation", this::deleteReservation);
+        footPanel.addComponent(btnAbort);
+        footPanel.addComponent(btnConfirm);
+        footPanel.addComponent(btnDelete);
+        return footPanel;
+    }
+
+    // --- Listeners ---
+
+    private void onNbPersonnesChanged(String newText, boolean changedByUser) {
+        if (!changedByUser) return;
         try {
-            nb = Integer.parseInt(txtNombrePersonnes.getText());
+            if (!newText.isBlank()) {
+                state.nbPersonnes = Integer.parseInt(newText);
+                refreshTableAssignment();
+            }
         } catch (NumberFormatException ignored) {}
+    }
 
-        currentTables = Table.getByCapacity(nb);
+    private void onServiceChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
+        if (changedByUser) {
+            state.selectedServiceIndex = selectedIndex;
+            drawCalendar();
+            refreshTableAssignment();
+        }
+    }
 
-        cboTable.clearItems();
-        for (Table t : currentTables)
-            cboTable.addItem("Table " + t.getId() + " (" + t.getCapacity() + "p)");
+    // --- Calendar & Tables ---
 
-        if (!currentTables.isEmpty())
-            cboTable.setSelectedIndex(0);
 
-        drawCalendar();
+    /**
+     Calcule et affiche la première table disponible pour l'état courant (nbPersonnes, service, date).
+     Si aucune table, affiche message "Aucune table disponible".
+     */
+    private void refreshTableAssignment() {
+        Table t = controller.findFirstAvailableTable(state.nbPersonnes, state.selectedServiceIndex, state.selectedDate);
+        if (t != null) {
+            state.selectedTable = t;
+            lblTable.setText("Table " + t.getId() + " (" + t.getCapacity() + "p)");
+        } else {
+            state.selectedTable = null;
+            lblTable.setText("Aucune table disponible");
+        }
     }
 
     private void drawCalendar() {
         calendarPanel.removeAllComponents();
-
-        LocalDate firstDay = currentMonth.withDayOfMonth(1);
+        LocalDate firstDay = state.currentMonth.withDayOfMonth(1);
         int shift = (firstDay.getDayOfWeek().getValue() + 6) % 7;
-        for (int i = 0; i < shift; i++)
-            calendarPanel.addComponent(new EmptySpace());
+        for (int i = 0; i < shift; i++) {
+            // remplit par des cellules vides de la même taille
+            Panel emptyCell = new Panel();
+            emptyCell.setPreferredSize(calendarCell);
+            calendarPanel.addComponent(emptyCell);
+        }
 
-        int days = currentMonth.lengthOfMonth();
-        for (int d = 1; d <= days; d++) {
-            LocalDate date = currentMonth.withDayOfMonth(d);
-            Table selectedTable = (cboTable.getSelectedIndex() >= 0 && cboTable.getSelectedIndex() < currentTables.size())
-                    ? currentTables.get(cboTable.getSelectedIndex())
-                    : null;
+        int daysInMonth = state.currentMonth.lengthOfMonth();
+        for (int d = 1; d <= daysInMonth; d++) {
+            LocalDate date = state.currentMonth.withDayOfMonth(d);
 
-            boolean tableAvailable = false;
-            boolean serviceExist = false;
 
-            if (selectedTable != null && cboService.getSelectedItem() != null) {
-                tableAvailable = ReservationController.isTableAvailable(
-                        selectedTable.getId(),
-                        cboService.getSelectedIndex(),
-                        date
-                );
+            boolean serviceExist = controller.doesServiceExist(state.selectedServiceIndex, date);
+            boolean isFuture = !controller.nowDate().isAfter(date);
 
-                serviceExist = ReservationController.serviceExist(
-                        cboService.getSelectedIndex(),
-                        date
-                );
-            }
 
-            if (tableAvailable && serviceExist && !Global.getTime().isAfter(date.atStartOfDay())) {
-                var btnDay = new Button(String.format(" %2d ", d), () -> selectDate(date));
-                btnDay.setPreferredSize(new TerminalSize(8, 2));
-                if (date.equals(selectedDate))
-                    btnDay.setLabel(String.format("[%2d]", d));
+            if (serviceExist && isFuture) {
+                var btnDay = new Button(String.format(" %2d ", d), () -> {
+                    selectDate(date);
+                    refreshTableAssignment();
+                });
+                btnDay.setPreferredSize(calendarCell);
+
+                if (date.equals(state.selectedDate)) {
+                    btnDay.setTheme(new SimpleTheme(TextColor.ANSI.BLACK, TextColor.ANSI.GREEN));
+                }
+
                 calendarPanel.addComponent(btnDay);
+
             } else {
                 var lblDay = new Label(String.format(" %2d ", d));
-                lblDay.setPreferredSize(new TerminalSize(8, 2));
+                lblDay.setPreferredSize(calendarCell);
                 calendarPanel.addComponent(lblDay);
             }
         }
@@ -267,18 +328,77 @@ public class ReservationView extends DialogWindow {
     }
 
     private void changeMonth(int delta) {
-        currentMonth = currentMonth.plusMonths(delta);
+        state.currentMonth = state.currentMonth.plusMonths(delta);
         drawCalendar();
     }
 
     private void selectDate(LocalDate date) {
-        selectedDate = date;
+        state.selectedDate = date;
         drawCalendar();
+        refreshTableAssignment();
     }
 
     private String getMonthTitle() {
-        return currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH)
-                + " " + currentMonth.getYear();
+        return state.currentMonth.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH)
+                + " " + state.currentMonth.getYear();
+    }
+
+    // --- Confirm Reservation ---
+
+    private void onConfirmReservation() {
+        // vérifier que nb personnes est un entier
+        String txt = txtNombrePersonnes.getText().trim();
+        int nb;
+        try {
+            nb = Integer.parseInt(txt);
+        } catch (NumberFormatException e) {
+            MessageDialog.showMessageDialog(getTextGUI(),
+                    "Erreur",
+                    "Nombre de personnes invalide",
+                    MessageDialogButton.OK);
+            return;
+        }
+
+        // verification table auto assignée
+        if (state.selectedTable == null) {
+            // afficher message d'erreur simple
+            MessageDialog.showMessageDialog(getTextGUI(), "Aucune table", "Aucune table disponible pour ce jour/service.", MessageDialogButton.OK);
+            return;
+        }
+        if (state.selectedServiceIndex < 0 || state.selectedDate == null) return;
+
+        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation();
+
+        Table selectedTable = state.selectedTable;
+        int nbPersonnes = state.nbPersonnes;
+
+        boolean connectedAsEmployeeOrBoss = state.loggedUser != null &&
+                (state.loggedUser.getRole() == User.Role.Employee || state.loggedUser.getRole() == User.Role.Boss);
+
+        User client = connectedAsEmployeeOrBoss ? state.clients.get(cboClient.getSelectedIndex()) : state.loggedUser;
+        int userId = client != null ? client.getId() : 0;
+        Integer employeeId = connectedAsEmployeeOrBoss ? state.loggedUser.getId() : null;
+
+        controller.addReservation(
+                r,
+                nbPersonnes,
+                userId,
+                selectedTable.getId(),
+                state.selectedServiceIndex,
+                employeeId,
+                state.selectedDate
+        );
+
+        if (state.loggedUser == null) {
+            showPreBooking(state.selectedDate, nbPersonnes, state.selectedServiceIndex, selectedTable);
+        } else {
+            controller.saveReservation();
+        }
+    }
+
+    // --- Delete Reservation ---
+    private void deleteReservation() {
+        controller.deleteReservation();
     }
 
     private void showPreBooking(LocalDate date, int nbPersonne, int service, Table table) {
@@ -288,26 +408,68 @@ public class ReservationView extends DialogWindow {
         panel.addComponent(new Label("Réservation préparée :"));
         panel.addComponent(new Label("Date : " + date));
         panel.addComponent(new Label("Nombre de personnes : " + nbPersonne));
-        String moment = (service == 1) ? "Midi" : "Soir";
-        panel.addComponent(new Label("Service : " + moment));
+        panel.addComponent(new Label("Service : " + (service == 1 ? "Soir" : "Midi")));
         panel.addComponent(new Label("Table : Table " + table.getId() + " (" + table.getCapacity() + "p)"));
         panel.addComponent(new EmptySpace());
+        panel.addComponent(new Label("Vous allez être redirigé vers la page de connexion pour confirmer votre réservation."));
 
-        panel.addComponent(new Label("Vous allez être redirigé vers la page de connexion pour confirmer votre réservation.")); // Sous-total, réduction, total
-
-        // Boutons
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("OK", () -> {
             this.close();
-            Controller.navigateTo(new LoginController());
+            controller.navigateToLogin();
         }));
         panel.addComponent(new EmptySpace());
         panel.addComponent(buttons);
 
         popup.setComponent(panel);
         popup.setHints(List.of(Hint.CENTERED));
+        getTextGUI().addWindowAndWait(popup);
+    }
 
-        WindowBasedTextGUI gui = this.getTextGUI();
-        gui.addWindowAndWait(popup);
+    // --- Pending Reservation Helper ---
+    private void applyPendingReservation(Reservation pending) {
+        // Nombre de personnes
+        state.nbPersonnes = pending.getNumberOfPeople();
+        txtNombrePersonnes.setText(String.valueOf(state.nbPersonnes));
+
+        // Service
+        state.selectedServiceIndex = pending.getServiceId() == Service.getIdByDate("soir",
+                pending.getReservationDate().getDayOfWeek().toString()) ? 1 : 0;
+        cboService.setSelectedIndex(state.selectedServiceIndex);
+
+        // Tables - on charge la liste et on essayera d'assigner la table pendant refreshTableAssignment
+        state.tables = controller.getTablesByCapacity(state.nbPersonnes);
+
+        // Clients
+        if (cboClient != null) {
+            for (int i = 0; i < state.clients.size(); i++) {
+                if (state.clients.get(i).getId() == pending.getClientId()) {
+                    cboClient.setSelectedIndex(i);
+                    break;
+                }
+            }
+        }
+
+        // Date et mois
+        state.selectedDate = pending.getReservationDate();
+        state.currentMonth = pending.getReservationDate().withDayOfMonth(1);
+
+        // calcul de la table correspondant à la pending
+        Table pendingTable = null;
+        for (Table t : state.tables) {
+            if (t.getId() == pending.getTableId()) {
+                pendingTable = t;
+                break;
+            }
+        }
+        state.selectedTable = pendingTable;
+        if (pendingTable != null) {
+            lblTable.setText("Table " + pendingTable.getId() + " (" + pendingTable.getCapacity() + "p)");
+        } else {
+            // laisser la selection automatique s'en charger
+            lblTable.setText("Aucune table disponible");
+        }
+
+        drawCalendar();
     }
 }
