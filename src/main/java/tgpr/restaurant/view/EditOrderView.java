@@ -9,6 +9,7 @@ import tgpr.restaurant.controller.EditOrderController;
 import tgpr.restaurant.model.Order;
 import tgpr.restaurant.model.OrderItem;
 import tgpr.restaurant.model.Product;
+import tgpr.restaurant.model.User;
 
 public class EditOrderView extends DialogWindow {
 
@@ -17,6 +18,8 @@ public class EditOrderView extends DialogWindow {
     // VARIABLES D'INSTANCE pour les composants qui doivent être mis à jour
     private Table<String> orderTable;
     private Label lblTotal;
+    private ComboBox<String> cbTable;
+    private TextBox txtPeople;
 
     public EditOrderView(EditOrderController controller) {
         super("Modifier une commande");
@@ -24,7 +27,7 @@ public class EditOrderView extends DialogWindow {
 
         // --- Fond principal ---
         Panel background = new Panel(new BorderLayout());
-        background.setPreferredSize(new TerminalSize(100, 30));
+        background.setPreferredSize(new TerminalSize(100, 25));
 
         Panel root = new Panel(new LinearLayout(Direction.VERTICAL));
         root.setPreferredSize(new TerminalSize(100, 25));
@@ -49,10 +52,16 @@ public class EditOrderView extends DialogWindow {
 
         // --- Table ---
         panelInfos.addComponent(new Label("Table :"));
-        ComboBox<String> cbTable = new ComboBox<>(controller.getTables().stream()
+        cbTable = new ComboBox<>(controller.getTables().stream()
                 .map(t -> "Table " + t.getId() + " (" + t.getCapacity() + " places)").toList());
-        if (controller.getSelectedTable() != null)
+
+        // Si la commande est initialement à emporter, on vide la sélection.
+        if (controller.isTakeAway()) {
+            cbTable.setSelectedItem(null); // Force l'état visuel à rien
+            cbTable.setEnabled(false);     // Et la désactive par sécurité
+        } else if (controller.getSelectedTable() != null) {
             cbTable.setSelectedItem("Table " + controller.getSelectedTable().getId() + " (" + controller.getSelectedTable().getCapacity() + " places)");
+        }
         panelInfos.addComponent(cbTable);
 
         // --- Service ---
@@ -69,26 +78,57 @@ public class EditOrderView extends DialogWindow {
         chkTakeAway.setChecked(controller.isTakeAway());
         panelInfos.addComponent(chkTakeAway);
 
-        chkTakeAway.addListener(checked -> {
+//  Quand on coche "À emporter", on désactive la sélection de table
+        chkTakeAway.addListener((checked) -> {
+
+            // CRITIQUE : Informe le contrôleur immédiatement de l'état de takeAway
+            controller.setTakeAway(checked);
+
             if (checked) {
-                cbTable.setSelectedItem(null);
-                cbTable.setEnabled(false);
-                controller.setTableByIndex(-1);
+                // --- MODE "À EMPORTER" ---
+
+                cbTable.setSelectedItem(null);   // vide la sélection
+                cbTable.setEnabled(false);       // grise la comboBox
+                controller.setTableByIndex(-1);  // envoie null côté controller
+
+                // Gère le nombre de personnes (NOUVEAU)
+                txtPeople.setText("0");
+                txtPeople.setEnabled(false);
+
             } else {
-                cbTable.setEnabled(true);
+                // --- MODE "SUR PLACE" ---
+
+                cbTable.setEnabled(true);        // réactive si décoché
+
+                // Gère le nombre de personnes
+                txtPeople.setEnabled(true);
+                // Si la valeur est 0 (venant de takeAway), on la corrige à 1 pour la validation métier
+                if (txtPeople.getText().trim().equals("0")) {
+                    txtPeople.setText("1");
+                }
             }
         });
 
         // --- Nombre de personnes ---
         panelInfos.addComponent(new Label("Nombre de personnes :"));
-        TextBox txtPeople = new TextBox(String.valueOf(controller.getNumberOfPeople()));
+        txtPeople = new TextBox(String.valueOf(controller.getNumberOfPeople()));
         panelInfos.addComponent(txtPeople);
 
         // --- Réduction ---
         panelInfos.addComponent(new Label("Réduction (€) :"));
-        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()))
-                .setReadOnly(true);
+        TextBox txtReduction = new TextBox(String.valueOf(controller.getReduction()));
         panelInfos.addComponent(txtReduction);
+
+        txtReduction.setTextChangeListener((newText, changedAction) -> {
+            try {
+                double newReduction = Double.parseDouble(newText);
+                controller.setReduction(newReduction);
+                refreshOrderDisplay();
+
+            } catch (NumberFormatException e) {
+                // Ignore les saisies partielles/invalides. La validation complète se fera au clic du bouton.
+            }
+        });
 
         root.addComponent(panelInfos);
 
@@ -150,29 +190,100 @@ public class EditOrderView extends DialogWindow {
         Panel panelButtons = new Panel(new LinearLayout(Direction.HORIZONTAL));
 
         Button btnModifier = new Button("Modifier la commande", () -> {
-            controller.setClientByIndex(cbClient.getSelectedIndex());
-            controller.setTableByIndex(cbTable.getSelectedIndex());
-            controller.setServiceByIndex(cbService.getSelectedIndex());
-            controller.setTakeAway(chkTakeAway.isChecked());
-            controller.setNumberOfPeople(Integer.parseInt(txtPeople.getText()));
 
-            if (controller.getTotal() <= 0) {
-                showInfoPopup("Erreur", "Votre commande est vide. Veuillez ajouter au moins un produit.");
+            // Tenter de lire les données et valider les formats (Nombre de personnes / Réduction)
+            try {
+
+                // 1. LECTURE ET VÉRIFICATION DE LA SAISIE NUMÉRIQUE
+                int peopleCount = Integer.parseInt(txtPeople.getText());
+                double reduction = Double.parseDouble(txtReduction.getText());
+
+                // 2. TRANSMISSION DES DONNÉES DE BASE AU CONTRÔLEUR
+                controller.setClientByIndex(cbClient.getSelectedIndex());
+                controller.setServiceByIndex(cbService.getSelectedIndex());
+                controller.setTakeAway(chkTakeAway.isChecked());
+                controller.setNumberOfPeople(peopleCount);
+                controller.setReduction(reduction);
+
+
+                // --- VÉRIFICATIONS RÈGLES MÉTIER ET COHÉRENCE (Affichage immédiat) ---
+
+                // VÉRIF. RÈGLE 1 : Client / Service sélectionné (simplification UX)
+                if (controller.getSelectedClient() == null || controller.getSelectedService() == null) {
+                    showError("Erreur de sélection", "Veuillez sélectionner un client et un service.");
+                    return;
+                }
+
+                // VÉRIF. RÈGLE 2 : Réduction vs Sous-total (pour éviter Total négatif)
+                if (controller.getReduction() > controller.getSubtotal()) {
+                    showError("Erreur de réduction", String.format(
+                            "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
+                            controller.getReduction(), controller.getSubtotal()
+                    ));
+                    return;
+                }
+
+                // VÉRIF. RÈGLE 3 : COMMANDE SUR PLACE DOIT AVOIR UNE TABLE ET AU MOINS 1 PERSONNE
+                if (!controller.isTakeAway()) { // Si mode Sur Place
+                    int selectedTableIndex = cbTable.getSelectedIndex();
+
+                    // VÉRIF. 3a : Table sélectionnée obligatoire
+                    if (selectedTableIndex < 0) {
+                        showError("Erreur de sélection", "Veuillez sélectionner une table pour une commande sur place.");
+                        return;
+                    }
+                    // Si valide, on envoie l'index au contrôleur (si non fait par l'écouteur)
+                    controller.setTableByIndex(selectedTableIndex);
+
+                    // VÉRIF. 3b : Nb personnes > 0
+                    if (peopleCount <= 0) {
+                        showError("Erreur de validation", "Le nombre de personnes effectif doit être supérieur à zéro pour une commande sur place.");
+                        return;
+                    }
+
+                    // VÉRIF. 3c : Capacité de la table Max
+                    if (peopleCount > controller.getSelectedTable().getCapacity()) {
+                        showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                                ") dépasse la capacité de la table sélectionnée (" + controller.getSelectedTable().getCapacity() + ").");
+                        return;
+                    }
+
+                    // VÉRIF. 3d : Capacité de la table minimum (Capacité - 1)
+                    int minPeople = controller.getSelectedTable().getCapacity() - 1;
+                    if (minPeople > 0 && peopleCount < minPeople) {
+                        showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                                ") est inférieur au minimum requis (" + minPeople + ") pour cette table.");
+                        return;
+                    }
+
+                } else {
+                    // VÉRIF. RÈGLE 4 : À EMPORTER NE PEUT PAS ÊTRE VIDE
+                    if (controller.getOrderItems().isEmpty()) {
+                        showError("Erreur de validation", "Une commande à emporter doit contenir au moins un article.");
+                        return;
+                    }
+                    // S'assurer que le contrôleur a bien la table à null (déjà fait par l'écouteur chkTakeAway)
+                    controller.setTableByIndex(-1);
+                }
+
+            } catch (NumberFormatException e) {
+                // Capturé ici pour les formats numériques invalides
+                showError("Erreur de saisie", "Le nombre de personnes et la réduction doivent être des nombres valides.");
+                return;
+            } catch (Exception e) {
+                // Interception des erreurs inattendues de type NullPointerException si un getter est appelé avant le set
+                showError("Erreur", "Une erreur inattendue lors de la préparation : " + e.getMessage());
                 return;
             }
 
+            // Si tout est valide, on procède à la confirmation.
+            // Le try-catch de showConfirmation gérera la validation finale du contrôleur (Security/DB).
             showConfirmation(lblTotal.getText());
         });
 
         Button btnSupprimer = new Button("Supprimer", () -> {
 
-            var user = tgpr.restaurant.model.Security.getLoggedUser();
-            boolean isPaid = (controller.getCurrentOrder().getPaymentMethod() != null);
-
-            if (user != null && user.getRole() == tgpr.restaurant.model.User.Role.Employee && !isPaid) {
-                showError("Accès refusé", "Un employé ne peut supprimer qu'une commande déjà payée.");
-                return;
-            }
+            controller.deleteOrder();
 
             showCancelConfirmation(controller.getCurrentOrder());
         });
@@ -281,6 +392,8 @@ public class EditOrderView extends DialogWindow {
     }
 
     // === POPUP confirmation ===
+    // Dans EditOrderView.java, méthode showConfirmation
+
     private void showConfirmation(String summaryText) {
         BasicWindow popup = new BasicWindow("Confirmation");
         Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
@@ -291,9 +404,19 @@ public class EditOrderView extends DialogWindow {
 
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            controller.updateOrder();
-            showPopup("Succès", "Commande modifiée avec succès !");
-            popup.close();
+            try {
+                // L'appel à updateOrder peut lancer la SecurityException si la commande est payée,
+                // ou une IllegalStateException si les règles métier ne sont pas respectées.
+                controller.updateOrder();
+
+                // Si la ligne ci-dessus réussit :
+                showPopup("Succès", "Commande modifiée avec succès !");
+                popup.close();
+            } catch (Exception e) {
+                // CATCH : Intercepte l'exception levée par le contrôleur
+                showError("Erreur de modification", e.getMessage());
+                popup.close(); // Ferme le popup de confirmation
+            }
         }));
         buttons.addComponent(new Button("Non", popup::close));
         panel.addComponent(new EmptySpace());
@@ -312,6 +435,7 @@ public class EditOrderView extends DialogWindow {
         panel.addComponent(new EmptySpace());
         panel.addComponent(new Button("OK", () -> {
             popup.close();
+            this.close();
             controller.getDisplayOrder();
         }));
         popup.setComponent(panel);
@@ -319,16 +443,6 @@ public class EditOrderView extends DialogWindow {
         this.getTextGUI().addWindowAndWait(popup);
     }
 
-    private void showInfoPopup(String title, String message) {
-        BasicWindow popup = new BasicWindow(title);
-        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
-        panel.addComponent(new Label(message));
-        panel.addComponent(new EmptySpace());
-        panel.addComponent(new Button("OK", popup::close));
-        popup.setComponent(panel);
-        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
-        this.getTextGUI().addWindowAndWait(popup);
-    }
 
     public void showError(String title, String message) {
         BasicWindow popup = new BasicWindow(title);
@@ -341,19 +455,6 @@ public class EditOrderView extends DialogWindow {
         this.getTextGUI().addWindowAndWait(popup);
     }
 
-    public void showInfo(String title, String message) {
-        BasicWindow popup = new BasicWindow(title);
-        Panel panel = new Panel(new LinearLayout(Direction.VERTICAL));
-        panel.addComponent(new Label(message));
-        panel.addComponent(new EmptySpace());
-        panel.addComponent(new Button("OK", () -> {
-            popup.close();
-            controller.getDisplayOrder();
-        }));
-        popup.setComponent(panel);
-        popup.setHints(java.util.List.of(Window.Hint.CENTERED));
-        this.getTextGUI().addWindowAndWait(popup);
-    }
 
     public void showCancelConfirmation(Order order) {
         BasicWindow popup = new BasicWindow("Confirmation");

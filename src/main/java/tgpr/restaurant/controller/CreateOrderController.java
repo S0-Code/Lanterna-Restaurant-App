@@ -4,14 +4,13 @@ import tgpr.framework.Controller;
 import tgpr.restaurant.model.*;
 import tgpr.restaurant.view.CreateOrderView;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 public class CreateOrderController extends Controller<CreateOrderView> {
 
     private final List<OrderItem> orderItems = new ArrayList<>();
-    private double reduction = 5.0; // valeur par défaut
+    private double reduction = 0.0; // valeur par défaut
     private User selectedClient;
     private Table selectedTable;
     private Service selectedService;
@@ -30,7 +29,32 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     }
 
     public List<Service> getServices() {
-        return Service.getAll();
+        var now = Global.getTime();
+        var todayDate = now.toLocalDate();
+
+        // 1. VÉRIFICATION DE LA PÉRIODE DE FERMETURE
+        for (ClosingPeriod period : ClosingPeriod.getAll()) {
+            if (!todayDate.isBefore(period.getStartDate()) && !todayDate.isAfter(period.getEndDate())) {
+                // Si le restaurant est fermé, retourne une liste vide.
+                return new ArrayList<Service>();
+            }
+        }
+
+        // 2. Si le restaurant EST OUVERT, filtrer les services par le jour actuel
+        var javaDay = now.getDayOfWeek();
+        var today = switch (javaDay) {
+            case MONDAY -> Service.WeekDay.Lundi;
+            case TUESDAY -> Service.WeekDay.Mardi;
+            case WEDNESDAY -> Service.WeekDay.Mercredi;
+            case THURSDAY -> Service.WeekDay.Jeudi;
+            case FRIDAY -> Service.WeekDay.Vendredi;
+            case SATURDAY -> Service.WeekDay.Samedi;
+            case SUNDAY -> Service.WeekDay.Dimanche;
+        };
+
+        return Service.getAll().stream()
+                .filter(s -> s.getWeekDay() == today)
+                .toList();
     }
 
     public List<Product> getAvailableProducts() {
@@ -62,12 +86,17 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void setTableByIndex(int index) {
         if (index >= 0 && index < getTables().size()) {
             selectedTable = getTables().get(index);
+        } else {
+            selectedTable = null; // Gère l'index -1
         }
     }
 
     public void setServiceByIndex(int index) {
+        // MODIFIÉ : Utilise la liste filtrée getServices()
         if (index >= 0 && index < getServices().size()) {
             selectedService = getServices().get(index);
+        } else {
+            selectedService = null; // Gère l'index -1
         }
     }
 
@@ -78,7 +107,14 @@ public class CreateOrderController extends Controller<CreateOrderView> {
     public void setNumberOfPeople(int count) {
         this.numberOfPeople = count;
     }
-
+    public void setReduction(double reduction) {
+        // Ajout d'une validation simple pour éviter les réductions négatives
+        if (reduction >= 0) {
+            this.reduction = reduction;
+        } else {
+            this.reduction = 0;
+        }
+    }
     public double getReduction() {
         return reduction;
     }
@@ -157,45 +193,102 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         return Math.max(0, getSubtotal() - reduction);
     }
 
-// === Création de la commande ===
+    // Dans CreateOrderController.java
+
+    // === Création de la commande ===
     public Order createOrder(Order.PaymentMethod paymentMethod) {
+
+        // MODIFIÉ : Ajout d'un try-catch global pour gérer les erreurs sans planter la Vue
         try {
 
-            // Vérifications générales
+            // --- 1. VÉRIFICATIONS DE VALIDATION MÉTIER (Lancent des exceptions) ---
+
             if (selectedClient == null)
                 throw new IllegalStateException("Aucun client sélectionné.");
-            if (orderItems.isEmpty())
-                throw new IllegalStateException("La commande est vide. Veuillez ajouter au moins un produit.");
 
-            var now = Global.getTime();
-//            var currentTime = now.toLocalTime();
-//            var today = Service.WeekDay.valueOfIgnoreCase(now.getDayOfWeek().toString());
-//
-//            // Sélection du service
-//            if (!takeAway) {
-//                // Sur place → service actif obligatoire
-//                selectedService = Service.getAll().stream()
-//                        .filter(s -> s.getWeekDay() == today)
-//                        .filter(s -> !currentTime.isBefore(s.getStartTime()) && !currentTime.isAfter(s.getEndTime()))
-//                        .findFirst()
-//                        .orElseThrow(() -> new IllegalStateException("Aucun service n'est actuellement en cours. Impossible de commander sur place."));
-//            } else {
-//                // À emporter → service à venir aujourd’hui
-//                selectedService = Service.getAll().stream()
-//                        .filter(s -> s.getWeekDay() == today)
-//                        .filter(s -> currentTime.isBefore(s.getStartTime()))
-//                        .findFirst()
-//                        .orElseThrow(() -> new IllegalStateException("Aucun service à venir aujourd'hui pour une commande à emporter."));
-//            }
+            if (selectedService == null)
+                throw new IllegalStateException("Aucun service sélectionné (ou restaurant fermé).");
 
-            // Capacité table (sur place uniquement)
-            if (!takeAway && selectedTable != null && numberOfPeople > selectedTable.getCapacity()) {
-                throw new IllegalStateException(
-                        "La table choisie ne peut accueillir que " + selectedTable.getCapacity() + " personnes."
-                );
+            // Règle : Réduction <= Sous-total
+            if (getReduction() > getSubtotal()) {
+                throw new IllegalStateException(String.format(
+                        "La réduction (%.2f€) ne peut pas être supérieure au sous-total (%.2f€).",
+                        getReduction(), getSubtotal()
+                ));
             }
 
-            // Création
+            // Règle : Commande à emporter ne peut pas être vide
+            if (isTakeAway() && orderItems.isEmpty())
+                throw new IllegalStateException("Une commande à emporter doit contenir au moins un article.");
+
+            // Règle : Commande sur place doit avoir > 0 personnes
+            if (!isTakeAway() && numberOfPeople <= 0)
+                throw new IllegalStateException("Le nombre de personnes effectif doit être supérieur à zéro pour une commande sur place.");
+
+            // Règle : Cohérence Table / TakeAway
+            if (isTakeAway()) {
+                if (selectedTable != null)
+                    throw new IllegalStateException("Une commande à emporter ne peut pas être associée à une table.");
+            } else {
+                if (selectedTable == null)
+                    throw new IllegalStateException("Une commande sur place doit être associée à une table.");
+
+                // Règle : Capacité de la table
+                if (numberOfPeople > selectedTable.getCapacity()) {
+                    throw new IllegalStateException(
+                            "La table choisie ne peut accueillir que " + selectedTable.getCapacity() + " personnes."
+                    );
+                }
+                //Règle : Nb minimum de personnes (Capacité - 1)
+                int minPeople = selectedTable.getCapacity() - 1;
+                // Si la capacité est 1, le min est 0, mais la règle "peopleCount > 0" s'applique déjà.
+                if (minPeople > 0 && numberOfPeople < minPeople) {
+                    throw new IllegalStateException(
+                            "Le nombre de personnes (" + numberOfPeople + ") est inférieur au minimum requis (" + minPeople + ") pour cette table."
+                    );
+                }
+            }
+
+            // --- VALIDATION DU SERVICE ---
+            var now = Global.getTime();
+            var currentTime = now.toLocalTime();
+            var javaDay = now.getDayOfWeek();
+            var today = switch (javaDay) {
+                case MONDAY -> tgpr.restaurant.model.Service.WeekDay.Lundi;
+                case TUESDAY -> tgpr.restaurant.model.Service.WeekDay.Mardi;
+                case WEDNESDAY -> tgpr.restaurant.model.Service.WeekDay.Mercredi;
+                case THURSDAY -> tgpr.restaurant.model.Service.WeekDay.Jeudi;
+                case FRIDAY -> tgpr.restaurant.model.Service.WeekDay.Vendredi;
+                case SATURDAY -> tgpr.restaurant.model.Service.WeekDay.Samedi;
+                case SUNDAY -> tgpr.restaurant.model.Service.WeekDay.Dimanche;
+            };
+
+            for (ClosingPeriod period : ClosingPeriod.getAll()) {
+                if (!now.toLocalDate().isBefore(period.getStartDate()) && !now.toLocalDate().isAfter(period.getEndDate())) {
+                    throw new IllegalStateException("Le restaurant est fermé pour : " + period.getReason());
+                }
+            }
+            // (La validation du jour est supprimée car getServices() filtre déjà)
+
+            if (!takeAway) {
+                boolean isActive = !currentTime.isBefore(selectedService.getStartTime()) &&
+                        !currentTime.isAfter(selectedService.getEndTime());
+                if (!isActive) {
+                    throw new IllegalStateException("Le service '" + selectedService.getName() +
+                            "' n'est pas actif actuellement. Les commandes sur place sont impossibles.");
+                }
+            } else {
+                if (currentTime.isAfter(selectedService.getEndTime())) {
+                    throw new IllegalStateException("Le service '" + selectedService.getName() + "' est déjà terminé pour aujourd'hui.");
+                }
+            }
+            // --- FIN VALIDATION SERVICE ---
+
+
+            // --- 2. PERSISTANCE (Après toutes les validations) ---
+
+            // Note : Le try-catch de persistance est fusionné avec le catch global
+
             Order order = new Order();
             order.setOrderDate(now.toLocalDate());
             order.setClientId(selectedClient.getId());
@@ -207,13 +300,10 @@ public class CreateOrderController extends Controller<CreateOrderView> {
             order.setReservationId(null);
             order.setEffectivePeopleCount(numberOfPeople);
             order.setDiscount(reduction);
-
-            //  ICI → paiement peut être NULL
             order.setPaymentMethod(paymentMethod);
 
             order.save();
 
-            // Enregistrement des articles
             for (OrderItem item : orderItems) {
                 item.setOrderId(order.getId());
                 item.save();
@@ -222,11 +312,12 @@ public class CreateOrderController extends Controller<CreateOrderView> {
             return order;
 
         } catch (Exception e) {
+            // Gère TOUTES les erreurs (Validation ou Persistance)
             System.err.println("Erreur lors de la création de la commande : " + e.getMessage());
-            return null;
+            e.printStackTrace(); // Affiche la trace complète dans la console
+            return null; // Retourne null (pas d'exception) pour que la Vue ne plante pas
         }
     }
-
 
 
 
@@ -240,9 +331,6 @@ public class CreateOrderController extends Controller<CreateOrderView> {
         DisplayOrderController.goToGoodDisplayOrderView();
     }
 
-    public void getHomeView() {
-        navigateTo(new HomeController());
-    }
 
 
     public boolean isTakeAway() {
