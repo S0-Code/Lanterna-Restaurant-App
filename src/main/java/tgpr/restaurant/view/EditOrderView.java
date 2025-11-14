@@ -241,10 +241,18 @@ public class EditOrderView extends DialogWindow {
                         return;
                     }
 
-                    // VÉRIF. 3c : Capacité de la table
+                    // VÉRIF. 3c : Capacité de la table Max
                     if (peopleCount > controller.getSelectedTable().getCapacity()) {
                         showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
                                 ") dépasse la capacité de la table sélectionnée (" + controller.getSelectedTable().getCapacity() + ").");
+                        return;
+                    }
+
+                    // VÉRIF. 3d : Capacité de la table minimum (Capacité - 1)
+                    int minPeople = controller.getSelectedTable().getCapacity() - 1;
+                    if (minPeople > 0 && peopleCount < minPeople) {
+                        showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                                ") est inférieur au minimum requis (" + minPeople + ") pour cette table.");
                         return;
                     }
 
