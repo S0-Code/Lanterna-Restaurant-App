@@ -239,6 +239,14 @@ public class CreateOrderController extends Controller<CreateOrderView> {
                             "La table choisie ne peut accueillir que " + selectedTable.getCapacity() + " personnes."
                     );
                 }
+                //Règle : Nb minimum de personnes (Capacité - 1)
+                int minPeople = selectedTable.getCapacity() - 1;
+                // Si la capacité est 1, le min est 0, mais la règle "peopleCount > 0" s'applique déjà.
+                if (minPeople > 0 && numberOfPeople < minPeople) {
+                    throw new IllegalStateException(
+                            "Le nombre de personnes (" + numberOfPeople + ") est inférieur au minimum requis (" + minPeople + ") pour cette table."
+                    );
+                }
             }
 
             // --- VALIDATION DU SERVICE ---
