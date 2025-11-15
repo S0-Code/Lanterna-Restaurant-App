@@ -37,8 +37,11 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
     }
 
     public void deleteOrder(int id) {
-        Order order = Order.getByKey(id);
-        order.delete();
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer cette commande ?", "Confirmation de suppression")){
+            Order order = Order.getByKey(id);
+            order.delete();
+        }
+
     }
 
 
