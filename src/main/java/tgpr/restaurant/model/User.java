@@ -9,9 +9,12 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+
+import static tgpr.framework.Tools.hash;
 
 public class User extends Model {
     public enum Fields {
@@ -25,6 +28,7 @@ public class User extends Model {
             return Arrays.stream(values()).filter(v -> v.name().equalsIgnoreCase(str)).findFirst().orElse(null);
         }
     }
+
 
     public User() {
     }
@@ -50,6 +54,8 @@ public class User extends Model {
     public User copy() {
         return new User(lastName, firstName, email, password, phone, role, blocked);
     }
+
+
 
     private int id;
 
@@ -151,6 +157,18 @@ public class User extends Model {
         this.blocked = blocked;
     }
 
+
+    private static final User GUEST = new User("guest", "guest", "guest@guest.com", "client", Role.Client);
+
+    public static User guest(){
+        return GUEST;
+    }
+    private final Cart cart = new Cart();
+
+    public Cart getCart() {
+        return cart;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -200,6 +218,20 @@ public class User extends Model {
         return queryOne(User.class, "select * from users where id=:id",
             new Params("id", id));
     }
+
+    public static User getByEmail(String email) {
+        return queryOne(User.class, "select * from users where email=:email",
+                new Params("email", email));
+    }
+
+    public static User checkCredentials(String email, String password) {
+        var user = User.getByEmail(email);
+        if (user != null && user.password.equals(password))
+//            if (user != null && user.password.equals(hash(password))) No Forget hash
+                return user;
+        return null;
+    }
+
 
     public static List<User> getAll() {
         return queryList(User.class, "select * from users");
