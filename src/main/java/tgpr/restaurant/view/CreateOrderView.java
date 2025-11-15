@@ -174,6 +174,12 @@ public class CreateOrderView extends DialogWindow {
                 return;
             }
 
+            // VÉRIFICATION RÉDUCTION NÉGATIVE
+            if (reduction < 0) {
+                showInfoPopup("Erreur", "La réduction ne peut pas être négative.");
+                return;
+            }
+
             // Réduction valide
             if (controller.getReduction() > controller.getSubtotal()) {
                 showInfoPopup("Erreur", String.format(
@@ -186,9 +192,6 @@ public class CreateOrderView extends DialogWindow {
             // --- 4. VALIDATION DU TEMPS ET DES SERVICES ---
             var now = Global.getTime();
             var currentTime = now.toLocalTime();
-
-            // MODIFIÉ : La validation du jour et de la fermeture est maintenant gérée par getServices()
-            // Nous validons UNIQUEMENT l'heure (actif ou non terminé)
 
             // --- 5. VALIDATION SELON LE TYPE DE COMMANDE (Sur Place / À Emporter) ---
             if (!controller.isTakeAway()) {
@@ -215,6 +218,13 @@ public class CreateOrderView extends DialogWindow {
                 if (controller.getSelectedTable() != null && peopleCount > controller.getSelectedTable().getCapacity()) {
                     showInfoPopup("Erreur", "La table sélectionnée ne peut pas accueillir " +
                             peopleCount + " personne(s).");
+                    return;
+                }
+
+                int minPeople = controller.getSelectedTable().getCapacity() - 1;
+                if (minPeople > 0 && peopleCount < minPeople) {
+                    showInfoPopup("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                            ") est inférieur au minimum requis (" + minPeople + ") pour cette table.");
                     return;
                 }
             } else {
@@ -362,6 +372,11 @@ public class CreateOrderView extends DialogWindow {
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
+
+                if (qty <= 0) {
+                    showInfoPopup("Erreur", "La quantité doit être supérieure à zéro.");
+                    return; // Stoppe l'exécution
+                }
 
                 if (isNew) {
                     controller.addProduct(product, qty);

@@ -239,6 +239,14 @@ public class EditOrderController extends Controller<EditOrderView> {
                 if (numberOfPeople > selectedTable.getCapacity())
                     throw new IllegalStateException("Le nombre de personnes (" + numberOfPeople +
                             ") dépasse la capacité de la table sélectionnée (" + selectedTable.getCapacity() + ").");
+
+
+                int minPeople = selectedTable.getCapacity() - 1;
+                if (minPeople > 0 && numberOfPeople < minPeople) {
+                    throw new IllegalStateException(
+                            "Le nombre de personnes (" + numberOfPeople + ") est inférieur au minimum requis (" + minPeople + ") pour cette table."
+                    );
+                }
             }
             if (getReduction() > getSubtotal()) {
                 throw new IllegalStateException(String.format(
