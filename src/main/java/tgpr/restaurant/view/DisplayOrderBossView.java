@@ -173,8 +173,8 @@ public class DisplayOrderBossView extends BasicWindow {
                         // Voir les détails (option complète)
                         afficherDetailsCommande(selected);
                     } else if (choix == 3) {
-                        // Annuler la commande (ouvre l'édition pour suppression ou modif)
-                        controller.navigateToEditOrder(selected.getId());
+                        controller.deleteOrder(selected.getId());
+                        loadDataForClient(controller, filterClientBox.getText());
                     }
                     return Result.HANDLED;
                 }
