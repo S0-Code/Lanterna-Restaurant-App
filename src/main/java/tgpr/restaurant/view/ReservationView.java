@@ -254,6 +254,7 @@ public class ReservationView extends DialogWindow {
             if (!newText.isBlank()) {
                 state.nbPersonnes = Integer.parseInt(newText);
                 refreshTableAssignment();
+                drawCalendar();
             }
         } catch (NumberFormatException ignored) {}
     }
@@ -313,6 +314,13 @@ public class ReservationView extends DialogWindow {
 
                 if (date.equals(state.selectedDate)) {
                     btnDay.setTheme(new SimpleTheme(TextColor.ANSI.BLACK, TextColor.ANSI.GREEN));
+                }
+
+                Table t = controller.findFirstAvailableTable(state.nbPersonnes, state.selectedServiceIndex, state.currentMonth.withDayOfMonth(d));
+                if (t == null) {
+                    state.selectedTable = t;
+                    btnDay.setTheme(new SimpleTheme(TextColor.ANSI.BLACK, TextColor.ANSI.RED));
+                    btnDay.setEnabled(false);
                 }
 
                 calendarPanel.addComponent(btnDay);
