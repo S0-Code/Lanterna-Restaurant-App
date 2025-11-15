@@ -217,6 +217,12 @@ public class EditOrderView extends DialogWindow {
                     return;
                 }
 
+                // AJOUT : VÉRIFICATION RÉDUCTION NÉGATIVE
+                if (reduction < 0) {
+                    showError("Erreur", "La réduction ne peut pas être négative.");
+                    return;
+                }
+
                 // VÉRIF. RÈGLE 2 : Réduction vs Sous-total (pour éviter Total négatif)
                 if (controller.getReduction() > controller.getSubtotal()) {
                     showError("Erreur de réduction", String.format(
