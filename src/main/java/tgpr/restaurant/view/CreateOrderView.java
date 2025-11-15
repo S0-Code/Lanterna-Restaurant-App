@@ -64,9 +64,26 @@ public class CreateOrderView extends DialogWindow {
         panelInfos.addComponent(cbTable);
 
         panelInfos.addComponent(new Label("Service :"));
-        cbService = new ComboBox<>(controller.getServices().stream()
-                .map(controller::formatService).distinct().toList());
-        panelInfos.addComponent(cbService);
+        var services = controller.getServices(); // Récupère la liste (filtrée par le contrôleur)
+
+        cbService = new ComboBox<>(services.stream()
+                .map(controller::formatService).toList());
+
+        if (services.isEmpty()) {
+            cbService.setEnabled(false); // Griser la ComboBox
+            panelInfos.addComponent(cbService); // Ajoute la ComboBox grisée
+
+            // AJOUTE LE MESSAGE D'ERREUR (visible immédiatement)
+            Label lblServiceError = new Label("Restaurant fermé aujourd'hui.")
+                    .setForegroundColor(TextColor.ANSI.RED)
+                    .setLayoutData(GridLayout.createLayoutData(
+                            GridLayout.Alignment.BEGINNING,
+                            GridLayout.Alignment.CENTER,
+                            true, false, 2, 1));
+            root.addComponent(lblServiceError);
+        } else {
+            panelInfos.addComponent(cbService); // Ajoute la ComboBox si services disponibles
+        }
 
         panelInfos.addComponent(new Label("À emporter :"));
         chkTakeAway = new CheckBox();
@@ -153,7 +170,13 @@ public class CreateOrderView extends DialogWindow {
                 return;
             }
             if (controller.getSelectedService() == null) {
-                showInfoPopup("Erreur", "Veuillez sélectionner un service.");
+                showInfoPopup("Erreur", "Aucun service n'est disponible (restaurant fermé).");
+                return;
+            }
+
+            // VÉRIFICATION RÉDUCTION NÉGATIVE
+            if (reduction < 0) {
+                showInfoPopup("Erreur", "La réduction ne peut pas être négative.");
                 return;
             }
 
@@ -169,32 +192,6 @@ public class CreateOrderView extends DialogWindow {
             // --- 4. VALIDATION DU TEMPS ET DES SERVICES ---
             var now = Global.getTime();
             var currentTime = now.toLocalTime();
-
-            var javaDay = now.getDayOfWeek();
-            var today = switch (javaDay) {
-                case MONDAY -> tgpr.restaurant.model.Service.WeekDay.Lundi;
-                case TUESDAY -> tgpr.restaurant.model.Service.WeekDay.Mardi;
-                case WEDNESDAY -> tgpr.restaurant.model.Service.WeekDay.Mercredi;
-                case THURSDAY -> tgpr.restaurant.model.Service.WeekDay.Jeudi;
-                case FRIDAY -> tgpr.restaurant.model.Service.WeekDay.Vendredi;
-                case SATURDAY -> tgpr.restaurant.model.Service.WeekDay.Samedi;
-                case SUNDAY -> tgpr.restaurant.model.Service.WeekDay.Dimanche;
-            };
-
-            // Règle : Restaurant fermé (ClosingPeriod)
-            for (tgpr.restaurant.model.ClosingPeriod period : tgpr.restaurant.model.ClosingPeriod.getAll()) {
-                if (!now.toLocalDate().isBefore(period.getStartDate()) && !now.toLocalDate().isAfter(period.getEndDate())) {
-                    showInfoPopup("Restaurant Fermé", "Impossible de créer une commande. Le restaurant est fermé pour : " + period.getReason());
-                    return;
-                }
-            }
-
-            // Règle : Service sélectionné correspond au jour
-            if (controller.getSelectedService().getWeekDay() != today) {
-                showInfoPopup("Erreur de Service", "Le service '" + controller.getSelectedService().getName() +
-                        "' n'est pas disponible aujourd'hui (" + today.name() + ").");
-                return;
-            }
 
             // --- 5. VALIDATION SELON LE TYPE DE COMMANDE (Sur Place / À Emporter) ---
             if (!controller.isTakeAway()) {
@@ -221,6 +218,13 @@ public class CreateOrderView extends DialogWindow {
                 if (controller.getSelectedTable() != null && peopleCount > controller.getSelectedTable().getCapacity()) {
                     showInfoPopup("Erreur", "La table sélectionnée ne peut pas accueillir " +
                             peopleCount + " personne(s).");
+                    return;
+                }
+
+                int minPeople = controller.getSelectedTable().getCapacity() - 1;
+                if (minPeople > 0 && peopleCount < minPeople) {
+                    showInfoPopup("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                            ") est inférieur au minimum requis (" + minPeople + ") pour cette table.");
                     return;
                 }
             } else {
@@ -278,6 +282,7 @@ public class CreateOrderView extends DialogWindow {
                 if (txtPeople.getText().trim().equals("0")) {
                     txtPeople.setText("1");
                 }
+                cbService.setEnabled(true); // Réactiver le service
             }
             controller.setTakeAway(checked);
         });
@@ -368,6 +373,11 @@ public class CreateOrderView extends DialogWindow {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
 
+                if (qty <= 0) {
+                    showInfoPopup("Erreur", "La quantité doit être supérieure à zéro.");
+                    return; // Stoppe l'exécution
+                }
+
                 if (isNew) {
                     controller.addProduct(product, qty);
                 } else {
@@ -420,17 +430,17 @@ public class CreateOrderView extends DialogWindow {
 
         Panel buttons = new Panel(new LinearLayout(Direction.HORIZONTAL));
         buttons.addComponent(new Button("Oui", () -> {
-            try {
-                Order newOrder = controller.createOrder(null);
-                if (newOrder != null) {
-                    popup.close();
-                    showPopup("Succès", "Commande créée avec succès !");
-                } else {
-                    popup.close();
-                }
-            } catch (Exception e) {
-                showInfoPopup("Erreur", e.getMessage());
+            Order newOrder = controller.createOrder(null); // paiement = null
+
+            if (newOrder != null) {
+                // Succès
                 popup.close();
+                showPopup("Succès", "Commande créée avec succès !");
+            } else {
+                // Échec (le contrôleur a retourné null)
+                popup.close();
+                // Affiche une erreur générique. L'erreur réelle est dans la console (log).
+                showInfoPopup("Erreur", "La commande n'a pas pu être créée. (Vérifiez la console pour les détails)");
             }
         }));
         buttons.addComponent(new Button("Non", popup::close));
