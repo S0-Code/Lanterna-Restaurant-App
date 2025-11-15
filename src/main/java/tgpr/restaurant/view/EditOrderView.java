@@ -113,6 +113,9 @@ public class EditOrderView extends DialogWindow {
         panelInfos.addComponent(new Label("Nombre de personnes :"));
         txtPeople = new TextBox(String.valueOf(controller.getNumberOfPeople()));
         panelInfos.addComponent(txtPeople);
+        if (controller.isTakeAway()) {
+            txtPeople.setEnabled(false);
+        }
 
         // --- Réduction ---
         panelInfos.addComponent(new Label("Réduction (€) :"));
@@ -241,10 +244,18 @@ public class EditOrderView extends DialogWindow {
                         return;
                     }
 
-                    // VÉRIF. 3c : Capacité de la table
+                    // VÉRIF. 3c : Capacité de la table Max
                     if (peopleCount > controller.getSelectedTable().getCapacity()) {
                         showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
                                 ") dépasse la capacité de la table sélectionnée (" + controller.getSelectedTable().getCapacity() + ").");
+                        return;
+                    }
+
+                    // VÉRIF. 3d : Capacité de la table minimum (Capacité - 1)
+                    int minPeople = controller.getSelectedTable().getCapacity() - 1;
+                    if (minPeople > 0 && peopleCount < minPeople) {
+                        showError("Erreur de capacité", "Le nombre de personnes (" + peopleCount +
+                                ") est inférieur au minimum requis (" + minPeople + ") pour cette table.");
                         return;
                     }
 
@@ -360,6 +371,10 @@ public class EditOrderView extends DialogWindow {
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
+                if (qty <= 0) {
+                    showError("Erreur", "La quantité doit être supérieure à zéro.");
+                    return; // Stoppe l'exécution
+                }
 
                 if (isNew) {
                     controller.addProduct(product, qty);
@@ -371,7 +386,7 @@ public class EditOrderView extends DialogWindow {
                 refreshOrderDisplay();
                 popup.close();
             } catch (NumberFormatException e) {
-                showPopup("Erreur", "Quantité invalide !");
+                showError("Erreur", "Quantité invalide !");
             }
         }));
         btns.addComponent(new Button("Annuler", popup::close));
