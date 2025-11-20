@@ -1,6 +1,8 @@
 package tgpr.restaurant.model;
 
 
+import tgpr.restaurant.controller.ReservationController;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,7 +33,7 @@ public class Security {
 
         if (Reservation.getPendingReservation() != null && loggedUser.getRole() == User.Role.Client){
             Reservation.getPendingReservation().setClientId(loggedUser.getId());
-            Reservation.getPendingReservation().save();
+            ReservationController.saveReservation();
         } else {
             Reservation.setPendingReservationNull();
         }

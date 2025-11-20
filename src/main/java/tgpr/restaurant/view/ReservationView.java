@@ -238,8 +238,8 @@ public class ReservationView extends DialogWindow {
     private Panel createEditReservationFooterPanel() {
         var footPanel = new Panel(new GridLayout(3));
         var btnAbort = new Button("Annuler", controller::exit);
-        var btnConfirm = new Button("Modifier ma réservation", this::onConfirmReservation);
-        var btnDelete = new Button("Supprimer ma réservation", this::deleteReservation);
+        var btnConfirm = new Button("Modifier la réservation", this::onConfirmReservation);
+        var btnDelete = new Button("Supprimer la réservation", this::deleteReservation);
         footPanel.addComponent(btnAbort);
         footPanel.addComponent(btnConfirm);
         footPanel.addComponent(btnDelete);
@@ -375,7 +375,7 @@ public class ReservationView extends DialogWindow {
         }
         if (state.selectedServiceIndex < 0 || state.selectedDate == null) return;
 
-        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation();
+        Reservation r =  Reservation.getPendingReservation();
 
         Table selectedTable = state.selectedTable;
         int nbPersonnes = state.nbPersonnes;
