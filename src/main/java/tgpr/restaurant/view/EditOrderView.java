@@ -113,6 +113,9 @@ public class EditOrderView extends DialogWindow {
         panelInfos.addComponent(new Label("Nombre de personnes :"));
         txtPeople = new TextBox(String.valueOf(controller.getNumberOfPeople()));
         panelInfos.addComponent(txtPeople);
+        if (controller.isTakeAway()) {
+            txtPeople.setEnabled(false);
+        }
 
         // --- Réduction ---
         panelInfos.addComponent(new Label("Réduction (€) :"));
@@ -211,6 +214,12 @@ public class EditOrderView extends DialogWindow {
                 // VÉRIF. RÈGLE 1 : Client / Service sélectionné (simplification UX)
                 if (controller.getSelectedClient() == null || controller.getSelectedService() == null) {
                     showError("Erreur de sélection", "Veuillez sélectionner un client et un service.");
+                    return;
+                }
+
+                // AJOUT : VÉRIFICATION RÉDUCTION NÉGATIVE
+                if (reduction < 0) {
+                    showError("Erreur", "La réduction ne peut pas être négative.");
                     return;
                 }
 
@@ -368,6 +377,10 @@ public class EditOrderView extends DialogWindow {
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
+                if (qty <= 0) {
+                    showError("Erreur", "La quantité doit être supérieure à zéro.");
+                    return; // Stoppe l'exécution
+                }
 
                 if (isNew) {
                     controller.addProduct(product, qty);
@@ -379,7 +392,7 @@ public class EditOrderView extends DialogWindow {
                 refreshOrderDisplay();
                 popup.close();
             } catch (NumberFormatException e) {
-                showPopup("Erreur", "Quantité invalide !");
+                showError("Erreur", "Quantité invalide !");
             }
         }));
         btns.addComponent(new Button("Annuler", popup::close));

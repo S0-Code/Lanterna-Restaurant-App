@@ -36,6 +36,16 @@ public class DisplayOrderEmployeeController extends Controller<DisplayOrderEmplo
         navigateTo(new PayOrderController(orderId));
     }
 
+    public void deleteOrder(int id) {
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer cette commande ?", "Confirmation de suppression")){
+            Order order = Order.getByKey(id);
+            order.delete();
+        }
+
+    }
+
+
+
 
     /** Ouvre la vue de réservation de table */
     public void getReservationView() {

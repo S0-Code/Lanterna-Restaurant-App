@@ -35,6 +35,14 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         navigateTo(new PayOrderController(orderId));
     }
 
+    public void deleteOrder(int id) {
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer cette commande ?", "Confirmation de suppression")){
+            Order order = Order.getByKey(id);
+            order.delete();
+        }
+
+    }
+
 
     // Navigation
     public void getReservationView() { ReservationController.goToNewReservationView(); }

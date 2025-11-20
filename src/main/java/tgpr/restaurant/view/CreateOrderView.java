@@ -174,6 +174,12 @@ public class CreateOrderView extends DialogWindow {
                 return;
             }
 
+            // VÉRIFICATION RÉDUCTION NÉGATIVE
+            if (reduction < 0) {
+                showInfoPopup("Erreur", "La réduction ne peut pas être négative.");
+                return;
+            }
+
             // Réduction valide
             if (controller.getReduction() > controller.getSubtotal()) {
                 showInfoPopup("Erreur", String.format(
@@ -366,6 +372,11 @@ public class CreateOrderView extends DialogWindow {
         btns.addComponent(new Button("OK", () -> {
             try {
                 int qty = Integer.parseInt(txtQty.getText());
+
+                if (qty <= 0) {
+                    showInfoPopup("Erreur", "La quantité doit être supérieure à zéro.");
+                    return; // Stoppe l'exécution
+                }
 
                 if (isNew) {
                     controller.addProduct(product, qty);
