@@ -238,8 +238,8 @@ public class ReservationView extends DialogWindow {
     private Panel createEditReservationFooterPanel() {
         var footPanel = new Panel(new GridLayout(3));
         var btnAbort = new Button("Annuler", controller::exit);
-        var btnConfirm = new Button("Modifier ma réservation", this::onConfirmReservation);
-        var btnDelete = new Button("Supprimer ma réservation", this::deleteReservation);
+        var btnConfirm = new Button("Modifier la réservation", this::onConfirmReservation);
+        var btnDelete = new Button("Supprimer la réservation", this::deleteReservation);
         footPanel.addComponent(btnAbort);
         footPanel.addComponent(btnConfirm);
         footPanel.addComponent(btnDelete);
@@ -261,6 +261,17 @@ public class ReservationView extends DialogWindow {
 
     private void onServiceChanged(int selectedIndex, int previousSelection, boolean changedByUser) {
         if (changedByUser) {
+            state.selectedServiceIndex = selectedIndex;
+
+            // Vérifier si la date sélectionnée est toujours valide
+            boolean serviceExist = controller.doesServiceExist(
+                    state.selectedServiceIndex,
+                    state.selectedDate
+            );
+            if (!serviceExist) {
+                state.selectedDate = null;
+            }
+
             state.selectedServiceIndex = selectedIndex;
             drawCalendar();
             refreshTableAssignment();
@@ -373,9 +384,13 @@ public class ReservationView extends DialogWindow {
             MessageDialog.showMessageDialog(getTextGUI(), "Aucune table", "Aucune table disponible pour ce jour/service.", MessageDialogButton.OK);
             return;
         }
-        if (state.selectedServiceIndex < 0 || state.selectedDate == null) return;
+        if (state.selectedServiceIndex < 0 || state.selectedDate == null) {
+            // afficher message d'erreur
+            MessageDialog.showMessageDialog(getTextGUI(), "Erreur", "Veillez séléctionner une date valide.", MessageDialogButton.OK);
+            return;
+        }
 
-        Reservation r =  (Reservation.getPendingReservation() == null) ? null : Reservation.getPendingReservation();
+        Reservation r =  Reservation.getPendingReservation();
 
         Table selectedTable = state.selectedTable;
         int nbPersonnes = state.nbPersonnes;
@@ -400,7 +415,7 @@ public class ReservationView extends DialogWindow {
         if (state.loggedUser == null) {
             showPreBooking(state.selectedDate, nbPersonnes, state.selectedServiceIndex, selectedTable);
         } else {
-            controller.saveReservation();
+            ReservationController.saveReservation();
         }
     }
 

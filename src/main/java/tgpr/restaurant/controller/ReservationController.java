@@ -76,7 +76,7 @@ public class ReservationController extends Controller<ReservationView> {
         Reservation.setPendingReservation(r);
     }
 
-    public void saveReservation() {
+    public static void saveReservation() {
         Reservation.getPendingReservation().save();
         Reservation.setPendingReservationNull();
         DisplayOrderController.goToGoodDisplayOrderView();
