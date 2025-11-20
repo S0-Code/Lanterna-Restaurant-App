@@ -96,12 +96,16 @@ public class DisplayMenuItemView extends DialogWindow {
     }
     private void addToCart(){
         controller.addToCart();
+        this.close();
     }
     private void displayCart(){
+        this.close();
         controller.displayCart();
     }
     private void back(){
+        this.close();
         controller.back();
+
     }
 
 

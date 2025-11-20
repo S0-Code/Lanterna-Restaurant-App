@@ -35,23 +35,31 @@ public class DisplayOrderBossController extends Controller<DisplayOrderBossView>
         navigateTo(new PayOrderController(orderId));
     }
 
+    public void deleteOrder(int id) {
+        if (askConfirmation("Etes-vous sûr de vouloir supprimer cette commande ?", "Confirmation de suppression")){
+            Order order = Order.getByKey(id);
+            order.delete();
+        }
+
+    }
+
 
     // Navigation
     public void getReservationView() { ReservationController.goToNewReservationView(); }
     public void getMenuView() { navigateTo(new DisplayMenuController()); }
     public void getCreateOrderView() {
 
-        // Vérification ouverture restaurant
-        boolean isOpen = Global.isRestaurantOpenNow();
-        String heureDebug = Global.getFormattedTime();
-        if (!isOpen) {
-            showError(
-                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
-                            "\n",
-                    "Restaurant fermé"
-            );
-            return;
-        }
+//        // Vérification ouverture restaurant
+//        boolean isOpen = Global.isRestaurantOpenNow();
+//        String heureDebug = Global.getFormattedTime();
+//        if (!isOpen) {
+//            showError(
+//                    "Le restaurant est fermé à la date/heure actuelle : " + heureDebug +
+//                            "\n",
+//                    "Restaurant fermé"
+//            );
+//            return;
+//        }
 
         // Navigation OK
         navigateTo(new CreateOrderController());
